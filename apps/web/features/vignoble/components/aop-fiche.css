@@ -453,6 +453,70 @@ body:has(.aop-fiche) #app-main {
   gap: 8px;
   margin-top: 14px;
 }
+.aop-notes {
+  border: 1px solid var(--aop-line);
+  border-radius: 6px;
+  background: var(--aop-alt);
+}
+.aop-notes summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px clamp(16px, 3vw, 28px);
+  color: var(--aop-wine);
+  font: 30px/1.2 var(--aop-heading);
+  cursor: pointer;
+  list-style: none;
+}
+.aop-notes summary::-webkit-details-marker {
+  display: none;
+}
+.aop-notes summary:focus-visible,
+.aop-notes textarea:focus-visible {
+  outline: 2px solid var(--aop-wine);
+  outline-offset: -2px;
+}
+.aop-notes[open] summary svg {
+  transform: rotate(180deg);
+}
+.aop-notes-editor {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 0 clamp(16px, 3vw, 28px) 20px;
+}
+.aop-notes textarea {
+  width: 100%;
+  min-height: 7rem;
+  resize: vertical;
+  padding: 10px 12px;
+  border: 1px solid var(--aop-line);
+  border-radius: 4px;
+  background: var(--aop-paper);
+  color: var(--aop-text);
+}
+.aop-notes textarea::placeholder,
+.aop-notes-actions p {
+  color: var(--aop-muted);
+}
+.aop-notes-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+.aop-notes-actions p {
+  font-size: 12px;
+}
+.aop-notes-actions button {
+  margin-left: auto;
+}
+.aop-notes button:disabled {
+  opacity: 0.55;
+  cursor: default;
+  text-decoration: none;
+}
 .aop-footer {
   padding-block: 26px 104px;
 }

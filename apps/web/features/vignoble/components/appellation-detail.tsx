@@ -545,19 +545,12 @@ export function AppellationDetail({
             />
           )}
           {member && (
-            <details className="rounded border border-[var(--aop-line)] p-3">
-              <summary className="cursor-pointer text-sm font-medium">
-                {noteLabels.title}
-              </summary>
-              <div className="mt-3">
-                <AppellationNoteSection
-                  aopId={appellation.id}
-                  {...note}
-                  userPlan={userPlan}
-                  labels={noteLabels}
-                />
-              </div>
-            </details>
+            <AppellationNoteSection
+              aopId={appellation.id}
+              {...note}
+              userPlan={userPlan}
+              labels={noteLabels}
+            />
           )}
         </div>
       )}
