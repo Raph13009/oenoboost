@@ -7,6 +7,7 @@ export type AopBrowseItem = {
   id: number;
   slug: string;
   name: string;
+  status: string | null;
   area_hectares: number | null;
   subregion_slug: string;
   subregion_name_fr: string;
@@ -248,6 +249,7 @@ export async function getAopBrowseItems(filters?: {
       id: a.id,
       slug: a.slug,
       name: a.name,
+      status: a.status,
       area_hectares: a.area_hectares ?? null,
       subregion_slug: link?.subregion_slug ?? "",
       subregion_name_fr: link?.subregion_name_fr ?? "",

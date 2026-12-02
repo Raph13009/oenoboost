@@ -684,7 +684,8 @@ const en: Dictionary = {
     aopHeroTitleEmphasis: "have their name.",
     aopHeroLead:
       "An AOP links a wine to a place, practices, and craft. Browse appellations to understand what each one says about its territory.",
-    aopExploreCta: "Explore AOPs",
+    aopExploreMap: "Explore AOPs on our interactive map",
+    aopComingSoon: "Coming soon",
     aopFilterHint: "Filter by wine region",
     backToSubregions: "Back to subregions",
     backToAppellations: "Back to appellations",

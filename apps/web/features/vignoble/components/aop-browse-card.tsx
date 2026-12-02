@@ -10,6 +10,7 @@ type Props = {
   item: AopBrowseItem;
   locale: Locale;
   href: string;
+  comingSoonLabel: string;
   initialFavorited: boolean;
   isLoggedIn: boolean;
   favoriteLabels: AppellationFavoriteLabels;
@@ -19,6 +20,7 @@ export function AopBrowseCard({
   item,
   locale,
   href,
+  comingSoonLabel,
   initialFavorited,
   isLoggedIn,
   favoriteLabels,
@@ -32,7 +34,13 @@ export function AopBrowseCard({
   const isLinkable = href && !href.startsWith("/vignoble//");
 
   return (
-    <div className="group flex items-stretch overflow-hidden border border-[var(--vs-line)] bg-[var(--vs-paper)] transition-colors hover:border-[var(--vs-ink)]/25">
+    <div
+      className={`group flex items-stretch overflow-hidden border border-[var(--vs-line)] ${
+        isLinkable
+          ? "bg-[var(--vs-paper)] transition-colors hover:border-[var(--vs-ink)]/25"
+          : "bg-neutral-100 text-neutral-600"
+      }`}
+    >
       {isLinkable ? (
         <Link
           href={href}
@@ -56,13 +64,16 @@ export function AopBrowseCard({
           </span>
         </Link>
       ) : (
-        <div className="flex min-w-0 flex-1 items-center justify-between gap-3 px-4 py-4">
+        <div className="flex min-w-0 flex-1 flex-wrap items-center justify-between gap-3 px-4 py-4 sm:px-5">
           <div className="min-w-0">
-            <div className="font-heading text-base font-medium">{name}</div>
+            <div className="font-heading text-base font-medium sm:text-lg">{name}</div>
             {hasContext ? (
-              <div className="mt-1 text-xs text-[var(--vs-sage)]">{subline}</div>
+              <div className="mt-1 text-xs">{subline}</div>
             ) : null}
           </div>
+          <span className="rounded-full border border-neutral-300 px-2.5 py-1 text-xs font-medium">
+            {comingSoonLabel}
+          </span>
         </div>
       )}
       <div className="flex shrink-0 items-center border-l border-[var(--vs-line)] px-2">
