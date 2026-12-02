@@ -13,7 +13,11 @@ test.describe("App smoke @smoke", () => {
   test("homepage loads", async ({ page }) => {
     const probe = attachErrorProbe(page);
     await page.goto("/", { waitUntil: "domcontentloaded" });
-    await expect(page.getByRole("link", { name: /vignoble/i }).first()).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    await page.getByRole("button", { name: "Open menu" }).click();
+    await expect(
+      page.getByRole("navigation").getByRole("link", { name: /vignoble|vineyard/i }),
+    ).toBeVisible();
     assertNoHardCrashes(probe);
   });
 
@@ -31,18 +35,13 @@ test.describe("App smoke @smoke", () => {
     const probe = attachErrorProbe(page);
     await page.goto("/vignoble/aop", { waitUntil: "domcontentloaded" });
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-    const regionSelect = page.locator('select[name="region"]');
-    await expect(regionSelect).toBeVisible();
-    const options = regionSelect.locator("option");
-    const count = await options.count();
-    if (count > 1) {
-      const value = await options.nth(1).getAttribute("value");
-      if (value) {
-        await regionSelect.selectOption(value);
-        // Client-side router.replace — allow transition under cold Next compile.
-        await expect(page).toHaveURL(/region=/, { timeout: 30_000 });
-      }
-    }
+    const regionFilter = page.locator('#liste-aop button[data-active="false"]').first();
+    await expect(regionFilter).toBeVisible();
+    const regionName = await regionFilter.innerText();
+    await regionFilter.click();
+    await expect(page).toHaveURL(/region=/, { timeout: 30_000 });
+    await expect(page.getByRole("button", { name: regionName, exact: true }))
+      .toHaveAttribute("data-active", "true");
     assertNoHardCrashes(probe);
   });
 
