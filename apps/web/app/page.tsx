@@ -18,6 +18,7 @@ import {
   HomeKnowledgeExplorer,
   type HomeKnowledgeItem,
 } from "@/features/home/components/home-knowledge-explorer";
+import { getPublishedContentCounts } from "@/features/home/queries/published-content-counts";
 import { getRegionNavMeta } from "@/features/vignoble/queries/get-regions";
 
 import { getFavoriteGrapesForUser } from "@/features/cepages/queries/favorites.queries";
@@ -41,11 +42,12 @@ export default async function HomePage() {
   ]);
   const dict = await getDictionary(locale);
 
-  const [grapeRows, aopRows, soilRows, regions] = await Promise.all([
+  const [grapeRows, aopRows, soilRows, regions, publishedCounts] = await Promise.all([
     user ? getFavoriteGrapesForUser(user.id) : Promise.resolve([]),
     user ? getFavoriteAppellationsForUser(user.id) : Promise.resolve([]),
     user ? getFavoriteSoilsForUser(user.id) : Promise.resolve([]),
     getRegionNavMeta(),
+    getPublishedContentCounts(),
   ]);
 
   const publishedRegions = regions.filter((region) => region.status === "published");
@@ -172,6 +174,10 @@ export default async function HomePage() {
     register: dict.cepages.favoriteAuthRegister,
   };
 
+  const numberFormat = new Intl.NumberFormat(locale);
+  const formatCount = (count: number, labels: { one: string; other: string }) =>
+    `${numberFormat.format(count)} ${count === 1 ? labels.one : labels.other}`;
+
   const knowledgeItems: HomeKnowledgeItem[] = [
     {
       id: "aop",
@@ -181,7 +187,7 @@ export default async function HomePage() {
       filter: "aop",
       accent: "wine",
       icon: "⌁",
-      meta: dict.home.moduleAopMeta,
+      meta: formatCount(publishedCounts.aop, dict.home.moduleAopCount),
     },
     {
       id: "cepages",
@@ -191,7 +197,7 @@ export default async function HomePage() {
       filter: "cepages",
       accent: "sage",
       icon: "♧",
-      meta: dict.home.moduleCepagesMeta,
+      meta: formatCount(publishedCounts.grapes, dict.home.moduleCepagesCount),
     },
     {
       id: "sols",
@@ -201,7 +207,7 @@ export default async function HomePage() {
       filter: "sols",
       accent: "wine",
       icon: "≋",
-      meta: dict.home.moduleSolsMeta,
+      meta: formatCount(publishedCounts.soils, dict.home.moduleSolsCount),
     },
     {
       id: "climat",

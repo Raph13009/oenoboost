@@ -776,15 +776,15 @@ const en: Dictionary = {
     moduleAopTitle: "AOPs",
     moduleAopSubtitle:
       "Boundaries shaped by history, practices and a singular identity.",
-    moduleAopMeta: "363 appellations",
+    moduleAopCount: { one: "appellation", other: "appellations" },
     moduleCepagesTitle: "Grape varieties",
     moduleCepagesSubtitle:
       "Portraits, aromas, ripeness and affinities: discover each variety’s personality.",
-    moduleCepagesMeta: "210 grape varieties",
+    moduleCepagesCount: { one: "grape variety", other: "grape varieties" },
     moduleSolsTitle: "Soils",
     moduleSolsSubtitle:
       "Limestone, granite, schist or clay: the geology that feeds the vine and marks the wine.",
-    moduleSolsMeta: "12 families",
+    moduleSolsCount: { one: "family", other: "families" },
     moduleClimatTitle: "Climates",
     moduleClimatSubtitle:
       "Ocean, relief, rain and sun: understand the forces that shape the vintage.",

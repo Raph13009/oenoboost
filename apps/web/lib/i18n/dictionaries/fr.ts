@@ -782,15 +782,15 @@ const fr = {
     moduleAopTitle: "Les AOP",
     moduleAopSubtitle:
       "Des frontières façonnées par l’histoire, des usages et une identité singulière.",
-    moduleAopMeta: "363 appellations",
+    moduleAopCount: { one: "appellation", other: "appellations" },
     moduleCepagesTitle: "Les cépages",
     moduleCepagesSubtitle:
       "Portraits, arômes, maturité et affinités : découvrez la personnalité de chaque variété.",
-    moduleCepagesMeta: "210 cépages",
+    moduleCepagesCount: { one: "cépage", other: "cépages" },
     moduleSolsTitle: "Les sols",
     moduleSolsSubtitle:
       "Calcaire, granit, schiste ou argile : la géologie qui nourrit la vigne et marque le vin.",
-    moduleSolsMeta: "12 familles",
+    moduleSolsCount: { one: "famille", other: "familles" },
     moduleClimatTitle: "Les climats",
     moduleClimatSubtitle:
       "Océan, relief, pluie et soleil : comprendre les forces qui rythment le millésime.",
