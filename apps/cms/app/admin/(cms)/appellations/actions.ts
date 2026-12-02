@@ -1,5 +1,6 @@
 "use server";
 
+import { validateAopFicheEditorial, type AopFicheEditorial } from "@/lib/aop-fiche-editorial";
 import { getSupabaseAdmin } from "@/lib/supabase";
 import { revalidatePath } from "next/cache";
 import {
@@ -33,6 +34,7 @@ export type Appellation = {
   area_hectares: number | null;
   /** Année de reconnaissance AOP (`recognition_year`, smallint nullable). */
   recognition_year: number | null;
+  fiche_editorial?: AopFicheEditorial;
   area_m2: number | null;
   producer_count: number | null;
   production_volume_hl: number | null;
@@ -370,6 +372,13 @@ export async function getAppellation(id: string): Promise<Appellation | null> {
     .single();
   if (error || !data) return null;
 
+  const { data: fiche, error: ficheError } = await supabase
+    .from("aop")
+    .select("fiche_editorial")
+    .eq("id", aopId)
+    .maybeSingle();
+  if (ficheError && ficheError.code !== "42703") throw new Error(ficheError.message);
+
   const { data: linkData, error: linkError } = await supabase
     .from("aop_subregion_link")
     .select(
@@ -423,6 +432,7 @@ export async function getAppellation(id: string): Promise<Appellation | null> {
     area_m2: (row.area_m2 as number | null) ?? null,
     area_hectares: (row.area_hectares as number | null) ?? null,
     recognition_year: (row.recognition_year as number | null) ?? null,
+    fiche_editorial: fiche?.fiche_editorial as AopFicheEditorial | undefined,
     producer_count: (row.producer_count as number | null) ?? null,
     production_volume_hl: (row.production_volume_hl as number | null) ?? null,
     price_range_min_eur: (row.price_range_min_eur as number | null) ?? null,
@@ -596,6 +606,11 @@ export async function createAppellation(
   if (recognitionYearError) return { error: recognitionYearError };
 
   const row = formToRow(form);
+  if (form.fiche_editorial !== undefined) {
+    const { editorial, error } = validateAopFicheEditorial(form.fiche_editorial);
+    if (error) return { error };
+    row.fiche_editorial = editorial;
+  }
   const { data, error } = await supabase.from("aop").insert(row).select("id").single();
   if (error) return { error: error.message };
   const createdId = (data as { id: number } | null)?.id;
@@ -656,6 +671,11 @@ export async function updateAppellation(
   if (recognitionYearError) return { error: recognitionYearError };
 
   const row = formToRow(form);
+  if (form.fiche_editorial !== undefined) {
+    const { editorial, error } = validateAopFicheEditorial(form.fiche_editorial);
+    if (error) return { error };
+    row.fiche_editorial = editorial;
+  }
   const { error } = await supabase.from("aop").update(row).eq("id", aopId);
   if (error) return { error: error.message };
   const linkRes = await syncAopSubregionLink(aopId, form.subregion_id);

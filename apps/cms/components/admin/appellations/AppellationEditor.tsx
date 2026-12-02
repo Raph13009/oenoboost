@@ -1,5 +1,6 @@
 "use client";
 
+import { AOP_FICHE_FIELDS } from "@/lib/aop-fiche-editorial";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import type {
@@ -1113,6 +1114,7 @@ export function AppellationEditor({
         name: form.name,
         area_hectares: form.area_hectares ?? null,
         recognition_year: form.recognition_year ?? null,
+        fiche_editorial: form.fiche_editorial,
         area_m2: form.area_m2 ?? null,
         producer_count: form.producer_count ?? null,
         production_volume_hl: form.production_volume_hl ?? null,
@@ -1433,6 +1435,35 @@ export function AppellationEditor({
             </div>
           </div>
         </CollapsibleCard>
+
+        <details className="rounded-lg border border-slate-200 bg-white p-3">
+          <summary className="cursor-pointer text-sm font-medium">Présentation de la fiche AOP</summary>
+          <p className="mt-2 text-xs text-slate-500">Les champs sont facultatifs. Les textes détaillés restent dans leurs rubriques actuelles.</p>
+          <div className="mt-3 grid gap-3">
+            {Object.entries(AOP_FICHE_FIELDS).map(([field, { label, max }]) => {
+              const key = field as keyof typeof AOP_FICHE_FIELDS;
+              return (
+                <div key={key} className="grid gap-2 sm:grid-cols-2">
+                  {(["fr", "en"] as const).map(locale => (
+                    <label key={locale} className="text-xs font-medium text-slate-700">
+                      {label} ({locale.toUpperCase()})
+                      <textarea
+                        className={inputClass}
+                        rows={max > 250 ? 3 : 1}
+                        maxLength={max}
+                        value={form.fiche_editorial?.[locale]?.[key] ?? ""}
+                        onChange={(event) => update({ fiche_editorial: {
+                          ...form.fiche_editorial,
+                          [locale]: { ...form.fiche_editorial?.[locale], [key]: event.target.value },
+                        } })}
+                      />
+                    </label>
+                  ))}
+                </div>
+              );
+            })}
+          </div>
+        </details>
 
         <CollapsibleCard
           title="Communes"

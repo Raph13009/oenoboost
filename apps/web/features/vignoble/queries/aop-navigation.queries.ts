@@ -1,7 +1,7 @@
 import { createClient } from "@/lib/supabase/server";
 import { getRegionBySlug } from "./regions.queries";
-import { getAppellationBySlug } from "./appellations.queries";
-import type { Appellation, Subregion, WineRegion } from "../types";
+import { getAppellationBySlug, type AopFicheSummary } from "./appellations.queries";
+import type { Subregion, WineRegion } from "../types";
 
 export type AopBrowseItem = {
   id: number;
@@ -20,7 +20,7 @@ export async function getAopDetailByRegionAndSlug(
   regionSlug: string,
   aopSlug: string,
 ): Promise<{
-  appellation: Appellation;
+  appellation: AopFicheSummary;
   subregion: Subregion | null;
   region: WineRegion;
 } | null> {

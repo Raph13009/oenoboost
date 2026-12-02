@@ -1,0 +1,524 @@
+@font-face {
+  font-family: "AOP Instrument Serif";
+  src: url("/fonts/aop-fiche/instrument-serif.woff2") format("woff2");
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "AOP Instrument Serif";
+  src: url("/fonts/aop-fiche/instrument-serif-italic.woff2") format("woff2");
+  font-style: italic;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "AOP Space Grotesk";
+  src: url("/fonts/aop-fiche/space-grotesk.woff2") format("woff2");
+  font-weight: 400 700;
+  font-display: swap;
+}
+
+html:has(.aop-fiche),
+body:has(.aop-fiche) {
+  height: auto;
+  overflow-x: clip;
+}
+
+body:has(.aop-fiche) > [data-app-header] {
+  display: none;
+}
+body:has(.aop-fiche) #app-main {
+  padding: 0;
+}
+
+.aop-fiche {
+  position: relative;
+  --aop-paper: #fffdec;
+  --aop-wine: #7c2536;
+  --aop-text: #302c26;
+  --aop-muted: #69665a;
+  --aop-line: #dddccb;
+  --aop-green: #e6ead9;
+  --aop-alt: #f0efdf;
+  --aop-heading: "AOP Instrument Serif", Georgia, serif;
+  background: var(--aop-paper);
+  color: var(--aop-text);
+  font:
+    15px/1.45 "AOP Space Grotesk",
+    sans-serif;
+  min-height: 100dvh;
+}
+
+.aop-fiche :where(h1, h2, h3, .aop-serif) {
+  font-family: var(--aop-heading);
+  font-weight: 400;
+}
+.aop-fiche :where(a, button):focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 3px;
+}
+.aop-shell {
+  width: min(90%, 1296px);
+  margin-inline: auto;
+}
+.aop-top {
+  min-height: 80px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+.aop-logo {
+  font: 34px/1 var(--aop-heading);
+  color: var(--aop-wine);
+}
+.aop-top-actions {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.aop-button {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  justify-content: center;
+  padding: 10px 24px;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  font-size: 14px;
+  font-weight: 500;
+  text-align: center;
+  cursor: pointer;
+}
+.aop-button:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.aop-primary {
+  background: var(--aop-wine);
+  color: var(--aop-paper);
+}
+.aop-secondary {
+  border-color: var(--aop-wine);
+  color: var(--aop-wine);
+}
+.aop-quiet {
+  background: var(--aop-green);
+  color: var(--aop-wine);
+}
+.aop-light {
+  background: var(--aop-paper);
+  color: var(--aop-wine);
+}
+.aop-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 28px;
+  padding: 5px 25px;
+  border-radius: 24px;
+  background: var(--aop-green);
+  color: var(--aop-text);
+  font-size: 11px;
+  font-weight: 500;
+  text-transform: uppercase;
+}
+.aop-breadcrumb {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  color: var(--aop-muted);
+  font-size: 13px;
+}
+.aop-breadcrumb .aop-button {
+  min-width: min(316px, 100%);
+}
+.aop-hero {
+  padding-block: 10px 18px;
+}
+.aop-hero-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 32.1%);
+  gap: 22px 40px;
+  margin-top: 6px;
+}
+.aop-kicker {
+  color: var(--aop-wine);
+  text-transform: uppercase;
+  font-size: 12px;
+  font-weight: 500;
+}
+.aop-fiche h1 {
+  color: var(--aop-wine);
+  font-size: clamp(58px, 7vw, 100px);
+  line-height: 1.12;
+}
+.aop-fiche .aop-hero-member h1 {
+  font-size: clamp(54px, 6.2vw, 88px);
+}
+.aop-intro {
+  padding-top: 38px;
+  font: 23px/1.4 var(--aop-heading);
+}
+.aop-meta {
+  margin-top: 12px;
+  padding-top: 14px;
+  border-top: 1px solid var(--aop-line);
+  color: var(--aop-muted);
+  font:
+    500 10px/1.4 "AOP Space Grotesk",
+    sans-serif;
+  text-transform: uppercase;
+}
+.aop-hero-member .aop-hero-grid {
+  display: block;
+  margin-top: 12px;
+}
+.aop-strap {
+  font: italic 23px/1.4 var(--aop-heading);
+  color: var(--aop-wine);
+  margin-top: 4px;
+}
+.aop-ribbon {
+  background: var(--aop-alt);
+  margin-top: 32px;
+  border-radius: 4px;
+  padding: 5px 16px;
+  font-size: 12px;
+  color: var(--aop-muted);
+}
+.aop-overview {
+  padding-block: 6px 31px;
+}
+.aop-section-head {
+  display: flex;
+  align-items: start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 20px;
+}
+.aop-section-head h2,
+.aop-upsell h2,
+.aop-dossier h2 {
+  font-size: 36px;
+  line-height: 1.13;
+  color: var(--aop-wine);
+}
+.aop-section-head p {
+  color: var(--aop-muted);
+  margin-top: 4px;
+}
+.aop-section-head .aop-pill {
+  margin-top: 5px;
+}
+.aop-figures-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 548fr) minmax(0, 708fr);
+  gap: 40px;
+}
+.aop-chart {
+  height: 100%;
+  padding: 14px 23px 10px;
+  border: 1px solid var(--aop-line);
+  border-radius: 6px;
+}
+.aop-chart h3,
+.aop-stats h3 {
+  font-size: 24px;
+  line-height: 1.4;
+}
+.aop-chart-caption {
+  color: var(--aop-muted);
+  font-size: 12px;
+}
+.aop-chart-body {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: clamp(16px, 3.2vw, 46px);
+  margin: 22px 0 16px;
+}
+.aop-chart-ring {
+  width: 200px;
+  max-width: 100%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+}
+.aop-chart-center {
+  width: 74%;
+  aspect-ratio: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background: var(--aop-paper);
+  border-radius: 50%;
+}
+.aop-chart-center strong {
+  color: var(--aop-wine);
+  font: 44px/1 var(--aop-heading);
+}
+.aop-chart-center span {
+  font-size: 8px;
+  text-transform: uppercase;
+}
+.aop-chart-legend {
+  flex: 1 1 140px;
+  min-width: 0;
+  display: grid;
+  gap: 16px;
+}
+.aop-chart-legend li {
+  display: grid;
+  grid-template-columns: 10px minmax(0, 1fr) auto;
+  gap: 12px;
+  align-items: center;
+}
+.aop-chart-legend li span:first-child {
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+}
+.aop-chart-legend strong {
+  font-size: 24px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.aop-stats {
+  padding-top: 12px;
+}
+.aop-stats dl {
+  margin-top: 8px;
+  border-top: 1px solid var(--aop-line);
+}
+.aop-stat {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, auto) 54px;
+  align-items: center;
+  gap: 16px;
+  padding: 6px 0;
+  min-height: 48px;
+  border-bottom: 1px solid var(--aop-line);
+}
+.aop-stat dt {
+  color: var(--aop-muted);
+  font-size: 14px;
+}
+.aop-stat dd {
+  color: var(--aop-wine);
+  font: 28px/1.1 var(--aop-heading);
+  text-align: right;
+}
+.aop-stat span {
+  color: var(--aop-muted);
+  text-align: right;
+  font-size: 12px;
+}
+.aop-footnote {
+  margin-top: 8px;
+  color: var(--aop-muted);
+  font-size: 10px;
+  white-space: pre-line;
+}
+.aop-upsell,
+.aop-dossier {
+  background: var(--aop-wine);
+  color: var(--aop-paper);
+}
+.aop-upsell {
+  padding-block: 20px 14px;
+}
+.aop-upsell .aop-pill {
+  background: #8a9a7b;
+}
+.aop-upsell h2,
+.aop-dossier h2 {
+  color: inherit;
+  margin-top: 9px;
+}
+.aop-teasers {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 22px;
+  margin-top: 13px;
+}
+.aop-teaser {
+  padding: 16px 24px 12px;
+  border-radius: 5px;
+  background: #873447;
+  display: flex;
+  flex-direction: column;
+  min-height: 174px;
+}
+.aop-teaser h3 {
+  font-size: 27px;
+  line-height: 1.16;
+  margin: 4px 0 8px;
+}
+.aop-teaser p {
+  font-size: 13px;
+}
+.aop-teaser small {
+  font-size: 11px;
+  margin-top: auto;
+  padding-top: 14px;
+}
+.aop-teaser small span {
+  display: block;
+  padding-top: 9px;
+  border-top: 1px solid #fffdec4a;
+}
+.aop-upsell-footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  border-top: 1px solid #fffdec4a;
+  margin-top: 13px;
+  padding-top: 12px;
+}
+#aop-member-cta .aop-cta-actions {
+  width: min(358px, 100%);
+}
+#aop-member-cta .aop-button {
+  width: 100%;
+}
+.aop-upsell-footer p:first-child {
+  font: italic 26px/1.12 var(--aop-heading);
+}
+.aop-upsell-footer p:last-child,
+.aop-upsell-footer a {
+  font-size: 12px;
+}
+.aop-dossier {
+  padding-block: 16px 10px;
+}
+.aop-dossier p {
+  font-size: 10px;
+  text-transform: uppercase;
+}
+.aop-dossier nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px clamp(14px, 5vw, 80px);
+  margin-top: 8px;
+  font-size: 13px;
+}
+.aop-dossier a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 34px;
+}
+.aop-dossier a:hover,
+.aop-footer a:hover {
+  text-decoration: underline;
+}
+.aop-detail-section {
+  padding-block: 32px;
+  scroll-margin-top: 14px;
+}
+.aop-detail-section[data-alternate="true"] {
+  background: var(--aop-alt);
+}
+.aop-detail-section .aop-shell {
+  display: grid;
+  grid-template-columns: minmax(0, 312fr) minmax(0, 960fr);
+  gap: 24px;
+}
+.aop-detail-section h2 {
+  color: var(--aop-wine);
+  font-size: 44px;
+  line-height: 1.12;
+  margin-top: 22px;
+}
+.aop-detail-section h3 {
+  color: var(--aop-wine);
+  font-size: 30px;
+  line-height: 1.2;
+  margin-bottom: 12px;
+}
+.aop-detail-section .aop-button {
+  min-height: 40px;
+  justify-content: flex-start;
+}
+.aop-detail-section .aop-entry-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 14px;
+}
+.aop-footer {
+  padding-block: 26px 104px;
+}
+.aop-footer-content {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 15px;
+  padding-top: 10px;
+}
+.aop-footer nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+  font-size: 13px;
+}
+.aop-footer small {
+  color: var(--aop-muted);
+  font-size: 11px;
+}
+
+@media (max-width: 850px) {
+  .aop-hero-grid,
+  .aop-figures-grid {
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+  .aop-intro {
+    padding-top: 0;
+  }
+  .aop-teasers {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+  .aop-detail-section .aop-shell {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+  .aop-detail-section h2 {
+    margin-top: 5px;
+  }
+  .aop-footer {
+    padding-bottom: 40px;
+  }
+}
+
+@media (max-width: 480px) {
+  .aop-top {
+    flex-wrap: wrap;
+    padding-block: 12px;
+  }
+  .aop-top-actions {
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .aop-button {
+    padding-inline: 14px;
+  }
+  .aop-teasers {
+    grid-template-columns: 1fr;
+  }
+  .aop-stat {
+    grid-template-columns: minmax(0, 1fr) minmax(0, auto) 22px;
+    gap: 8px;
+  }
+  .aop-stat dd {
+    font-size: 24px;
+  }
+}

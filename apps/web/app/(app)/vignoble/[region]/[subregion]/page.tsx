@@ -3,8 +3,12 @@ import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 import { getRegionBySlug } from "@/features/vignoble/queries/regions.queries";
 import { getSubregionBySlug } from "@/features/vignoble/queries/subregions.queries";
-import { getAppellations } from "@/features/vignoble/queries/appellations.queries";
+import {
+  getAppellations,
+  getAopDossier,
+} from "@/features/vignoble/queries/appellations.queries";
 import { AppellationCard } from "@/features/vignoble/components/appellation-card";
+import { getAopFichePresentation } from "@/features/vignoble/queries/aop-fiche.queries";
 import { AppellationDetail } from "@/features/vignoble/components/appellation-detail";
 import { getAopDetailByRegionAndSlug } from "@/features/vignoble/queries/aop-navigation.queries";
 import {
@@ -137,7 +141,7 @@ export default async function RegionSubregionOrAopPage({
     );
   }
 
-  if (!aop) notFound();
+  if (!aop || aop.appellation.status !== "published") notFound();
 
   // Child DGC → shared parent fiche (#9). Preserve entry context + highlight.
   const dgcParent = await getDgcParentForChild(aop.appellation.id);
@@ -155,16 +159,26 @@ export default async function RegionSubregionOrAopPage({
   }
 
   const user = await getCurrentUser();
-  const initialAopFavorited = user
-    ? await isAppellationFavorited(user.id, String(aop.appellation.id))
-    : false;
-  const relatedSoils = await getRelatedSoilsForAppellation(aop.appellation.id);
-  const relatedGrapes = await getRelatedGrapesForAppellation(aop.appellation.id);
-  const dgcChildren = await getDgcChildrenForParent(aop.appellation.id);
-  const userNote =
-    user && user.plan === "premium"
-      ? await getUserAopNote(user.id, aop.appellation.id)
-      : null;
+  const id = aop.appellation.id;
+  const isMember = user?.plan === "premium";
+  const hasFullAccess = !aop.appellation.is_premium || isMember;
+  const [
+    initialAopFavorited,
+    relatedSoils,
+    relatedGrapes,
+    dgcChildren,
+    userNote,
+    presentation,
+    dossier,
+  ] = await Promise.all([
+    user ? isAppellationFavorited(user.id, String(id)) : false,
+    hasFullAccess ? getRelatedSoilsForAppellation(id) : [],
+    hasFullAccess ? getRelatedGrapesForAppellation(id) : [],
+    hasFullAccess ? getDgcChildrenForParent(id) : [],
+    user && isMember ? getUserAopNote(user.id, id) : null,
+    getAopFichePresentation(id, hasFullAccess),
+    hasFullAccess ? getAopDossier(id, isMember) : null,
+  ]);
 
   const isFromFavorites = qp.from === "favorites";
   const isFromList = qp.from === "list";
@@ -201,47 +215,39 @@ export default async function RegionSubregionOrAopPage({
       return locale === "fr" ? "Retour à la liste" : "Back to list";
     }
     if (isFromSoil && soilBackDisplayName) {
-      return dict.vignoble.backToSoilNamed.replace("{name}", soilBackDisplayName);
+      return dict.vignoble.backToSoilNamed.replace(
+        "{name}",
+        soilBackDisplayName,
+      );
     }
-    return dict.vignoble.backToMap;
+    return locale === "fr" ? "Carte des appellations" : "Appellation map";
   })();
 
-  const showViewAllAopsCta =
-    (!isFromList || isFromFavorites) && !isFromSoil;
+  const mapParams = new URLSearchParams({ region: regionSlug });
+  const mapSubregion = qp.subregion || aop.subregion?.slug;
+  if (mapSubregion) mapParams.set("subregion", mapSubregion);
 
   return (
-    <div className="flex flex-col gap-6">
-      <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <Link
-          href={backHref}
-          className="inline-flex items-center gap-1 text-sm text-muted-foreground transition-colors hover:text-foreground"
-        >
-          <ArrowLeft className="h-4 w-4" />
-          {backLabel}
-        </Link>
-        {showViewAllAopsCta && (
-          <Link
-            href="/vignoble/aop"
-            className="inline-flex items-center justify-center rounded-full bg-wine px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-wine/90"
-          >
-            {dict.vignoble.viewAllAops}
-          </Link>
-        )}
-      </div>
-
-      <AppellationDetail
-        appellation={aop.appellation}
-        locale={locale}
-        userPlan={user?.plan === "premium" ? "premium" : "free"}
-        favorite={{
-          appellationId: String(aop.appellation.id),
-          regionSlug: aop.region.slug,
-          subregionSlug: aop.subregion?.slug ?? "",
-          aopSlug: aop.appellation.slug,
-          initialFavorited: initialAopFavorited,
-          isLoggedIn: !!user,
-        }}
-        favoriteLabels={{
+    <AppellationDetail
+      appellation={aop.appellation}
+      dossier={dossier}
+      {...presentation}
+      back={{
+        href: backHref,
+        label: backLabel,
+        mapHref: `/vignoble?${mapParams}`,
+        regionName: getContent(aop.region, "name", locale),
+      }}
+      locale={locale}
+      userPlan={isMember ? "premium" : "free"}
+      favorite={{
+        appellationId: String(aop.appellation.id),
+        regionSlug: aop.region.slug,
+        subregionSlug: aop.subregion?.slug ?? "",
+        aopSlug: aop.appellation.slug,
+        initialFavorited: initialAopFavorited,
+        isLoggedIn: !!user,
+        labels: {
           favoriteAria: dict.vignoble.favoriteAddAria,
           unfavoriteAria: dict.vignoble.favoriteRemoveAria,
           addedToast: dict.vignoble.favoriteAddedToast,
@@ -257,61 +263,49 @@ export default async function RegionSubregionOrAopPage({
             body: dict.favorites.premiumLimitBody,
             acknowledge: dict.favorites.premiumLimitAck,
           },
-        }}
-        relatedSoils={relatedSoils}
-        relatedGrapes={relatedGrapes}
-        soilLabels={{
-          relatedSoils: dict.sols.relatedSoils,
-          emptyRelatedSoils: dict.sols.noRelatedSoils,
-        }}
-        grapeLabels={{
-          mainGrapes: dict.vignoble.mainGrapes,
-          accessoryGrapes: dict.vignoble.accessoryGrapes,
-          relatedSoilsPreview: dict.vignoble.relatedSoilsPreview,
-          freePreviewTitle: dict.vignoble.freePreviewTitle,
-        }}
-        dgcChildren={dgcChildren}
-        highlightedDgcSlug={qp.dgc ?? null}
-        dgcLabels={{
-          sectionTitle: dict.vignoble.dgcSectionTitle,
-          areaLabel: dict.vignoble.hectares,
-          emptyExplanation: dict.vignoble.dgcEmptyExplanation,
-        }}
-        note={{
-          initialBody: userNote?.body ?? "",
-          isLoggedIn: !!user,
-          regionSlug: aop.region.slug,
-          aopSlug: aop.appellation.slug,
-          subregionSlug: aop.subregion?.slug ?? "",
-        }}
-        noteLabels={{
-          title: dict.vignoble.noteTitle,
-          placeholder: dict.vignoble.notePlaceholder,
-          save: dict.vignoble.noteSave,
-          savedToast: dict.vignoble.noteSavedToast,
-          emptyHint: dict.vignoble.noteEmptyHint,
-          lockedAuthTitle: dict.vignoble.noteLockedAuthTitle,
-          lockedAuthBody: dict.vignoble.noteLockedAuthBody,
-          lockedPremiumTitle: dict.vignoble.noteLockedPremiumTitle,
-          lockedPremiumBody: dict.vignoble.noteLockedPremiumBody,
-          unlockCta: dict.vignoble.noteUnlockCta,
-          authModal: {
-            title: dict.vignoble.noteAuthTitle,
-            body: dict.vignoble.noteAuthBody,
-            login: dict.vignoble.favoriteAuthLogin,
-            register: dict.vignoble.favoriteAuthRegister,
-          },
-        }}
-        wineColorLabels={{
-          title: dict.vignoble.wineColorBreakdownTitle,
-          red: dict.vignoble.wineColorRed,
-          rose: dict.vignoble.wineColorRose,
-          white: dict.vignoble.wineColorWhite,
-          sparkling: dict.vignoble.wineColorSparkling,
-          liqueur: dict.vignoble.wineColorLiqueur,
-        }}
-        climateTitle={dict.vignoble.climateTitle}
-      />
-    </div>
+        },
+      }}
+      relatedSoils={relatedSoils}
+      relatedGrapes={relatedGrapes}
+      dgcChildren={dgcChildren}
+      highlightedDgcSlug={qp.dgc ?? null}
+      dgcLabels={{
+        sectionTitle: dict.vignoble.dgcSectionTitle,
+        areaLabel: dict.vignoble.hectares,
+        emptyExplanation: dict.vignoble.dgcEmptyExplanation,
+      }}
+      note={{
+        initialBody: userNote?.body ?? "",
+        isLoggedIn: !!user,
+        regionSlug: aop.region.slug,
+        aopSlug: aop.appellation.slug,
+        subregionSlug: aop.subregion?.slug ?? "",
+      }}
+      noteLabels={{
+        title: dict.vignoble.noteTitle,
+        placeholder: dict.vignoble.notePlaceholder,
+        save: dict.vignoble.noteSave,
+        savedToast: dict.vignoble.noteSavedToast,
+        emptyHint: dict.vignoble.noteEmptyHint,
+        lockedAuthTitle: dict.vignoble.noteLockedAuthTitle,
+        lockedAuthBody: dict.vignoble.noteLockedAuthBody,
+        lockedPremiumTitle: dict.vignoble.noteLockedPremiumTitle,
+        lockedPremiumBody: dict.vignoble.noteLockedPremiumBody,
+        unlockCta: dict.vignoble.noteUnlockCta,
+        authModal: {
+          title: dict.vignoble.noteAuthTitle,
+          body: dict.vignoble.noteAuthBody,
+          login: dict.vignoble.favoriteAuthLogin,
+          register: dict.vignoble.favoriteAuthRegister,
+        },
+      }}
+      wineColorLabels={{
+        red: dict.vignoble.wineColorRed,
+        rose: dict.vignoble.wineColorRose,
+        white: dict.vignoble.wineColorWhite,
+        sparkling: dict.vignoble.wineColorSparkling,
+        liqueur: dict.vignoble.wineColorLiqueur,
+      }}
+    />
   );
 }

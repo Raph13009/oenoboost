@@ -54,6 +54,7 @@ CREATE TABLE public.aop (
   -- Year the appellation was recognized as AOP/AOC (e.g. 1936). NULL if unknown.
   -- Year-only on purpose: do not store invented month/day.
   recognition_year smallint,
+  fiche_editorial jsonb NOT NULL DEFAULT '{}'::jsonb, -- optional bilingual layout copy, sources and section headings (#45)
   is_dgc_parent boolean NOT NULL DEFAULT false,
   CONSTRAINT aop_pkey PRIMARY KEY (id),
   CONSTRAINT aop_status_check CHECK (
