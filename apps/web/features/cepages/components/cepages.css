@@ -79,6 +79,10 @@ body:has(.cepages) > [data-app-header] {
   line-height: 1;
 }
 
+.climate-profile-shell .cepages-brand {
+  text-transform: lowercase;
+}
+
 .cepages-nav,
 .cepages-account {
   display: flex;

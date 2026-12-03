@@ -1,6 +1,6 @@
 import { getSupabaseAdmin } from "@/lib/supabase";
 import { saveAtlasCopy } from "./atlas-copy-actions";
-import { PAGE_FIELDS, REGION_FIELDS, type AtlasCopy } from "./atlas-copy";
+import { CLIMATE_CATALOG_KEY, getClimateCatalogFields, PAGE_FIELDS, REGION_FIELDS, type AtlasCopy } from "./atlas-copy";
 
 type Region = { slug: string; name_fr: string };
 
@@ -9,11 +9,13 @@ function AtlasCopyForm({
   formKey,
   copy,
   regions,
+  fields,
 }: {
   heading: string;
   formKey: string;
   copy: AtlasCopy;
   regions: Region[];
+  fields?: Record<string, string>;
 }) {
   const isPage = formKey === "page";
   return (
@@ -38,7 +40,7 @@ function AtlasCopyForm({
             </select>
           </label>
         )}
-        {Object.entries(isPage ? PAGE_FIELDS : REGION_FIELDS).map(
+        {Object.entries(fields ?? (isPage ? PAGE_FIELDS : REGION_FIELDS)).map(
           ([field, label]) => (
             <div key={field} className="grid gap-3 md:grid-cols-2">
               {(["fr", "en"] as const).map((locale) => (
@@ -73,13 +75,18 @@ export default async function SettingsPage({
   searchParams?: { atlas?: string };
 }) {
   const supabase = getSupabaseAdmin();
-  const [result, list] = await Promise.all([
+  const [result, list, climates] = await Promise.all([
     supabase.from("vignoble_atlas_copy").select("key, copy"),
     supabase
       .from("wine_regions")
       .select("slug, name_fr")
       .is("deleted_at", null)
       .order("name_fr"),
+    supabase
+      .from("climate_types")
+      .select("slug, name_fr")
+      .is("deleted_at", null)
+      .order("carousel_order"),
   ]);
   const copies = new Map(
     (result.data ?? []).map((row) => [
@@ -92,6 +99,18 @@ export default async function SettingsPage({
     <div className="min-h-0 flex-1 overflow-y-auto p-6">
       <div className="mx-auto grid max-w-5xl gap-3">
         <h1 className="text-xl font-semibold">Paramètres</h1>
+        <h2 className="text-lg font-medium">Sélection des climats</h2>
+        {result.error || climates.error ? (
+          <p role="alert" className="text-sm text-red-700">Les textes de la sélection des climats sont indisponibles.</p>
+        ) : (
+          <AtlasCopyForm
+            heading="Écran et cartes des climats"
+            formKey={CLIMATE_CATALOG_KEY}
+            copy={copies.get(CLIMATE_CATALOG_KEY) ?? {}}
+            fields={getClimateCatalogFields(climates.data ?? [])}
+            regions={[]}
+          />
+        )}
         <h2 className="text-lg font-medium">Atlas et carte interactive</h2>
         <p className="text-sm text-slate-600">
           Personnalisez les textes de l’atlas et des panneaux de région. Les

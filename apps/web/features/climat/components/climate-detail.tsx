@@ -149,10 +149,14 @@ export function ClimateDetail({
                 <ul className="climate-profile-regions">
                   {relatedRegions.map((region) => (
                     <li key={region.id}>
-                      <Link href={`/vignoble?region=${encodeURIComponent(region.slug)}`}>
-                        {getContent(region, "name", locale)}
-                        {region.is_primary && <span className="sr-only"> {labels.primaryBadge}</span>}
-                      </Link>
+                      {region.hasPublishedLink ? (
+                        <Link href={`/vignoble?region=${encodeURIComponent(region.slug)}`}>
+                          {getContent(region, "name", locale)}
+                        </Link>
+                      ) : (
+                        <span>{getContent(region, "name", locale)}</span>
+                      )}
+                      {region.is_primary && <span className="sr-only"> {labels.primaryBadge}</span>}
                     </li>
                   ))}
                 </ul>
