@@ -1,3 +1,4 @@
+import type { Locale } from "@/lib/i18n/config";
 import {
   buildConicGradient,
   WINE_COLOR_ORDER,
@@ -6,85 +7,76 @@ import {
 } from "../lib/wine-color-breakdown";
 
 const SEGMENT_COLORS: Record<WineColorKey, string> = {
-  red: "var(--chart-1)",
-  rose: "var(--chart-4)",
-  white: "#f5f0e8",
-  sparkling: "var(--chart-3)",
-  liqueur: "var(--chart-5)",
+  red: "#7c2536",
+  rose: "#dda89e",
+  white: "#8a9a7b",
+  sparkling: "#d2b776",
+  liqueur: "#9e7146",
 };
 
-export type AopWineColorPieChartLabels = {
-  title: string;
-  red: string;
-  rose: string;
-  white: string;
-  sparkling: string;
-  liqueur: string;
-};
+export type AopWineColorPieChartLabels = Record<WineColorKey, string>;
 
 type Props = {
   breakdown: WineColorBreakdown;
   labels: AopWineColorPieChartLabels;
+  locale: Locale;
+  title: string;
+  source?: string;
 };
 
-const LABEL_BY_KEY: Record<WineColorKey, keyof AopWineColorPieChartLabels> = {
-  red: "red",
-  rose: "rose",
-  white: "white",
-  sparkling: "sparkling",
-  liqueur: "liqueur",
-};
-
-export function AopWineColorPieChart({ breakdown, labels }: Props) {
+export function AopWineColorPieChart({
+  breakdown,
+  labels,
+  locale,
+  title,
+  source,
+}: Props) {
   const segments = WINE_COLOR_ORDER.map((key) => ({
     key,
     value: breakdown[key],
-  })).filter((s) => s.value > 0);
-
-  const gradient = buildConicGradient(breakdown, SEGMENT_COLORS);
+  })).filter((segment) => segment.value > 0);
+  const total = segments.reduce((sum, segment) => sum + segment.value, 0);
+  const normalized = Object.fromEntries(
+    WINE_COLOR_ORDER.map((key) => [key, (breakdown[key] / total) * 100]),
+  ) as WineColorBreakdown;
+  const gradient = buildConicGradient(normalized, SEGMENT_COLORS, 0);
+  const format = new Intl.NumberFormat(locale, { style: "percent" });
 
   return (
-    <section className="rounded-xl border border-border bg-card p-4 md:p-5">
-      <h2 className="font-heading text-xl font-semibold">{labels.title}</h2>
-
-      <div className="mt-5 flex flex-col items-center gap-6 sm:flex-row sm:items-center sm:justify-center sm:gap-10">
+    <section className="aop-chart">
+      <h3>{title}</h3>
+      <p className="aop-chart-caption">
+        {locale === "fr"
+          ? "Répartition de la production · en %"
+          : "Share of production · in %"}
+      </p>
+      <div className="aop-chart-body">
         <div
-          className="relative h-44 w-44 shrink-0 rounded-full md:h-52 md:w-52"
+          className="aop-chart-ring"
           style={{ background: gradient }}
-          role="img"
-          aria-label={segments
-            .map((s) => `${labels[LABEL_BY_KEY[s.key]]} ${s.value}%`)
-            .join(", ")}
+          aria-hidden="true"
         >
-          <div
-            className="absolute inset-[22%] rounded-full bg-card"
-            aria-hidden
-          />
+          <div className="aop-chart-center">
+            <strong>{total}</strong>
+            <span>
+              {locale === "fr" ? "% de production" : "% of production"}
+            </span>
+          </div>
         </div>
-
-        <ul className="grid w-full max-w-sm grid-cols-1 gap-2.5 sm:max-w-none">
-          {segments.map((segment) => (
-            <li
-              key={segment.key}
-              className="flex items-center justify-between gap-3 rounded-lg border border-border/70 bg-background px-3 py-2"
-            >
-              <span className="flex min-w-0 items-center gap-2.5">
-                <span
-                  className="h-3 w-3 shrink-0 rounded-full border border-border/60"
-                  style={{ backgroundColor: SEGMENT_COLORS[segment.key] }}
-                  aria-hidden
-                />
-                <span className="truncate text-sm font-medium">
-                  {labels[LABEL_BY_KEY[segment.key]]}
-                </span>
-              </span>
-              <span className="shrink-0 text-sm tabular-nums text-muted-foreground">
-                {segment.value}%
-              </span>
+        <ul className="aop-chart-legend">
+          {segments.map(({ key, value }) => (
+            <li key={key}>
+              <span
+                aria-hidden="true"
+                style={{ backgroundColor: SEGMENT_COLORS[key] }}
+              />
+              <span>{labels[key]}</span>
+              <strong>{format.format(value / 100)}</strong>
             </li>
           ))}
         </ul>
       </div>
+      {source && <p className="aop-footnote">{source}</p>}
     </section>
   );
 }

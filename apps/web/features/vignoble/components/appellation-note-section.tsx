@@ -1,11 +1,11 @@
 "use client";
 
-import { useEffect, useMemo, useState, useTransition } from "react";
+import { ChevronDown } from "lucide-react";
+import { useMemo, useState, useTransition } from "react";
 
 import { FavoritesAuthModal } from "@/components/shared/favorites-auth-modal";
 import { PaywallModal } from "@/components/shared/paywall-modal";
 import { SimpleToast } from "@/components/shared/simple-toast";
-import { Button } from "@/components/ui/button";
 import { saveAopNoteAction } from "@/features/vignoble/actions/aop-note-actions";
 import { buildAopDetailHref } from "@/features/vignoble/lib/aop-slug";
 
@@ -51,21 +51,19 @@ export function AppellationNoteSection({
 }: Props) {
   const canEdit = isLoggedIn && userPlan === "premium";
   const [body, setBody] = useState(initialBody);
+  const [savedBody, setSavedBody] = useState(initialBody);
   const [seenInitial, setSeenInitial] = useState(initialBody);
   if (initialBody !== seenInitial) {
     setSeenInitial(initialBody);
     setBody(initialBody);
+    setSavedBody(initialBody);
   }
 
   const [authOpen, setAuthOpen] = useState(false);
   const [paywallOpen, setPaywallOpen] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
-  const [dirty, setDirty] = useState(false);
-
-  useEffect(() => {
-    setDirty(body.trim() !== initialBody.trim());
-  }, [body, initialBody]);
+  const dirty = body.trim() !== savedBody.trim();
 
   const returnPath = useMemo(
     () =>
@@ -104,58 +102,56 @@ export function AppellationNoteSection({
         return;
       }
       setBody(res.body);
-      setSeenInitial(res.body);
-      setDirty(false);
+      setSavedBody(res.body);
       setToast(labels.savedToast);
     });
   };
 
   return (
-    <section className="rounded-xl border border-border bg-card p-4 md:p-5">
-      <h2 className="font-heading text-xl font-semibold">{labels.title}</h2>
+    <details className="aop-notes">
+      <summary>
+        <span>{labels.title}</span>
+        <ChevronDown aria-hidden="true" size={18} />
+      </summary>
 
       {canEdit ? (
-        <div className="mt-3 flex flex-col gap-3" data-allow-copy>
+        <div className="aop-notes-editor" data-allow-copy>
           <textarea
+            aria-label={labels.title}
             value={body}
             onChange={(e) => setBody(e.target.value)}
             placeholder={labels.placeholder}
             rows={4}
             maxLength={5000}
-            className="w-full resize-y rounded-lg border border-border bg-background px-3 py-2 text-sm leading-relaxed text-foreground placeholder:text-muted-foreground focus:border-wine/30 focus:outline-none focus:ring-1 focus:ring-wine/20"
+            disabled={isPending}
           />
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            {!body.trim() && !dirty ? (
-              <p className="text-xs text-muted-foreground">{labels.emptyHint}</p>
-            ) : (
-              <span className="text-xs text-muted-foreground" />
-            )}
-            <Button
+          <div className="aop-notes-actions">
+            {!body.trim() && !dirty && <p>{labels.emptyHint}</p>}
+            <button
               type="button"
-              size="sm"
+              className="aop-button aop-primary"
               disabled={isPending || !dirty}
               onClick={handleSave}
             >
               {labels.save}
-            </Button>
+            </button>
           </div>
         </div>
       ) : (
-        <div className="mt-3 rounded-lg border border-dashed border-border/80 bg-muted/20 px-4 py-4">
-          <p className="font-heading text-sm font-semibold text-foreground">
+        <div className="aop-notes-editor">
+          <p className="aop-serif text-xl">
             {!isLoggedIn ? labels.lockedAuthTitle : labels.lockedPremiumTitle}
           </p>
-          <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
+          <p className="text-sm">
             {!isLoggedIn ? labels.lockedAuthBody : labels.lockedPremiumBody}
           </p>
-          <Button
+          <button
             type="button"
-            size="sm"
-            className="mt-3"
+            className="aop-button aop-primary self-start"
             onClick={handleLockedClick}
           >
             {labels.unlockCta}
-          </Button>
+          </button>
         </div>
       )}
 
@@ -168,6 +164,6 @@ export function AppellationNoteSection({
       />
       <PaywallModal open={paywallOpen} onOpenChange={setPaywallOpen} />
       <SimpleToast message={toast} onDismiss={() => setToast(null)} />
-    </section>
+    </details>
   );
 }

@@ -56,6 +56,7 @@ export function getWineColorBreakdown(
 export function buildConicGradient(
   breakdown: WineColorBreakdown,
   colors: Record<WineColorKey, string>,
+  startAngle = -90,
 ): string {
   const segments = WINE_COLOR_ORDER.map((key) => ({
     key,
@@ -69,5 +70,5 @@ export function buildConicGradient(
     return `${colors[segment.key]} ${start}% ${cursor}%`;
   });
 
-  return `conic-gradient(from -90deg, ${stops.join(", ")})`;
+  return `conic-gradient(from ${startAngle}deg, ${stops.join(", ")})`;
 }

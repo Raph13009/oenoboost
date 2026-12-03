@@ -54,6 +54,7 @@ CREATE TABLE public.aop (
   -- Year the appellation was recognized as AOP/AOC (e.g. 1936). NULL if unknown.
   -- Year-only on purpose: do not store invented month/day.
   recognition_year smallint,
+  fiche_editorial jsonb NOT NULL DEFAULT '{}'::jsonb, -- optional bilingual layout copy, sources and section headings (#45)
   is_dgc_parent boolean NOT NULL DEFAULT false,
   CONSTRAINT aop_pkey PRIMARY KEY (id),
   CONSTRAINT aop_status_check CHECK (
@@ -807,7 +808,8 @@ SELECT
   CASE WHEN fiche.status = 'published' AND (fiche.is_premium IS NOT TRUE OR viewer.premium) THEN fiche.soils_description_fr END AS soils_description_fr,
   CASE WHEN fiche.status = 'published' AND (fiche.is_premium IS NOT TRUE OR viewer.premium) THEN fiche.soils_description_en END AS soils_description_en,
   CASE WHEN fiche.status = 'published' AND (fiche.is_premium IS NOT TRUE OR viewer.premium) THEN fiche.climate_fr END AS climate_fr,
-  CASE WHEN fiche.status = 'published' AND (fiche.is_premium IS NOT TRUE OR viewer.premium) THEN fiche.climate_en END AS climate_en
+  CASE WHEN fiche.status = 'published' AND (fiche.is_premium IS NOT TRUE OR viewer.premium) THEN fiche.climate_en END AS climate_en,
+  CASE WHEN fiche.status = 'published' THEN fiche.fiche_editorial ELSE '{}'::jsonb END AS fiche_editorial
 FROM public.aop AS fiche CROSS JOIN viewer
 WHERE fiche.deleted_at IS NULL;
 
