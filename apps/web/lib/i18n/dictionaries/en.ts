@@ -200,6 +200,14 @@ const en: Dictionary = {
     showMore: "Show more",
   },
   degustation: {
+    quota: {
+      title: "You’ve completed your free tasting",
+      description: "Upgrade to Premium to save more tastings. Your existing sheets are still available in your history.",
+      premium: "Discover Premium",
+      history: "View my history",
+      accessError: "The tasting experience is temporarily unavailable.",
+      saveError: "Unable to save the tasting. Please try again.",
+    },
     title: "Tasting",
     subtitle:
       "Learn to analyse wine like a pro in 3 steps",

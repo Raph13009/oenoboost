@@ -1,6 +1,8 @@
 import Image from "next/image";
 import Link from "next/link";
 
+import { TastingQuotaNotice } from "@/features/degustation/components/tasting-quota-notice";
+import { getTastingPageAccess } from "@/features/degustation/queries/tasting-access";
 import { DegustationStartCta } from "@/features/degustation/components/degustation-start-cta";
 import { getDictionary } from "@/lib/i18n/get-dictionary";
 import { getServerLocale } from "@/lib/i18n/server";
@@ -16,9 +18,10 @@ export async function generateMetadata() {
 }
 
 export default async function DegustationPage() {
-  const [locale, user] = await Promise.all([
+  const [locale, user, access] = await Promise.all([
     getServerLocale(),
     getCurrentUser(),
+    getTastingPageAccess(),
   ]);
   const dict = await getDictionary(locale);
   const d = dict.degustation;
@@ -92,31 +95,44 @@ export default async function DegustationPage() {
         </div>
 
         <div className="mt-10 flex flex-col items-center gap-4">
-          <DegustationStartCta
-            isLoggedIn={user != null}
-            ctaLabel={d.ctaStart}
-            className="w-full max-w-sm"
-            authCopy={{
-              title: d.authModalTitle,
-              body: d.authModalBody,
-              login: dict.auth.login,
-              register: dict.auth.registerButton,
-            }}
-          />
-          <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-[13px]">
-            <Link
-              href="/degustation/oeil"
-              className="text-[#65594f] underline-offset-2 hover:underline"
-            >
-              {d.howItWorks}
-            </Link>
-            <Link
-              href="/degustation/history"
-              className="text-[#752e42] underline-offset-2 hover:underline"
-            >
-              {dict.tastingHistory.title}
-            </Link>
-          </div>
+          {access === "premium_required" ? (
+            <TastingQuotaNotice copy={d.quota} />
+          ) : access === "unavailable" ? (
+            <>
+              <p role="status" className="text-center text-sm text-[#65594f]">{d.quota.accessError}</p>
+              <Link href="/degustation/history" className="text-sm text-[#752e42] underline underline-offset-2">
+                {d.quota.history}
+              </Link>
+            </>
+          ) : (
+            <>
+              <DegustationStartCta
+                isLoggedIn={user != null}
+                ctaLabel={d.ctaStart}
+                className="w-full max-w-sm"
+                authCopy={{
+                  title: d.authModalTitle,
+                  body: d.authModalBody,
+                  login: dict.auth.login,
+                  register: dict.auth.registerButton,
+                }}
+              />
+              <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-[13px]">
+                <Link
+                  href="/degustation/oeil"
+                  className="text-[#65594f] underline-offset-2 hover:underline"
+                >
+                  {d.howItWorks}
+                </Link>
+                <Link
+                  href="/degustation/history"
+                  className="text-[#752e42] underline-offset-2 hover:underline"
+                >
+                  {dict.tastingHistory.title}
+                </Link>
+              </div>
+            </>
+          )}
         </div>
       </section>
     </div>
