@@ -1,7 +1,7 @@
 import { EncyclopediaShell } from "@/components/shared/encyclopedia-shell";
 import { CLIMATE_CATALOG_KEY, getClimateCatalog } from "@/features/climat/catalog";
 import { ClimateMap } from "@/features/climat/components/climate-map";
-import { getPublishedClimates } from "@/features/climat/queries/climat.queries";
+import { getClimateMapGeojson, getPublishedClimates } from "@/features/climat/queries/climat.queries";
 import { getAtlasCopy } from "@/features/vignoble/queries/atlas-copy.queries";
 import { getDictionary } from "@/lib/i18n/get-dictionary";
 import { getServerLocale } from "@/lib/i18n/server";
@@ -13,9 +13,10 @@ export const metadata = {
 
 export default async function ClimatPage() {
   const locale = await getServerLocale();
-  const [climates, copy] = await Promise.all([
+  const [climates, copy, geojson] = await Promise.all([
     getPublishedClimates(),
     getAtlasCopy(CLIMATE_CATALOG_KEY),
+    getClimateMapGeojson(),
   ]);
   const { labels, entries } = getClimateCatalog(climates, locale, copy);
   const dict = await getDictionary(locale);
@@ -29,7 +30,13 @@ export default async function ClimatPage() {
           <p>{labels.intro}</p>
         </header>
         {entries.length ? (
-          <ClimateMap entries={entries} labels={labels} />
+          <ClimateMap
+            entries={entries}
+            labels={labels}
+            geojson={geojson}
+            locale={locale}
+            secondaryLabel={dict.climat.secondaryClimates}
+          />
         ) : (
           <p className="climate-catalog-empty">{dict.common.empty}</p>
         )}

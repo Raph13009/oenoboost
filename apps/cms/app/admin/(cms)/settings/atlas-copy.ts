@@ -44,7 +44,6 @@ export function getClimateCatalogFields(climates: Array<{ slug: string; name_fr:
     intro: "Introduction",
     mapKicker: "Sur-titre de la carte",
     mapTitle: "Titre de la carte",
-    ocean: "Libellé de l’océan",
     mapNote: "Note sous la carte",
     explore: "Libellé du lien vers une fiche",
     expressionsTitle: "Titre des encadrés",

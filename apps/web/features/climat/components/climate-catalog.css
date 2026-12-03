@@ -54,56 +54,51 @@
   margin-inline: 28px;
 }
 
-.climate-map-panel .cepages-kicker,
-.climate-map-ocean,
-#climate-map-note {
+.climate-map-panel .cepages-kicker {
   color: #53644c;
 }
 
 .climate-map-panel h2 {
-  margin-block: 9px 5px;
+  margin-block: 9px 14px;
   font-size: 30px;
 }
 
-.climate-map-stage {
+.climate-map-frame {
   position: relative;
-  width: 100%;
-  aspect-ratio: 748 / 510;
-  margin-block: auto;
-  transform: translateY(5px);
-  background: center / contain no-repeat url("/images/france-climats.svg");
+  flex: 1;
+  min-height: 386px;
+  overflow: hidden;
+  border: 1px solid var(--grape-stroke);
+  border-radius: 12px;
+  margin-inline: 16px;
+  background: var(--grape-card);
 }
 
-.climate-map-ocean {
+.climate-map-canvas {
   position: absolute;
-  left: 6.4%;
-  top: 42.8%;
-  font-size: 11px;
-  text-transform: uppercase;
-  white-space: pre-line;
+  inset: 0;
 }
 
-.climate-map-marker {
+.climate-map-popup {
   position: absolute;
+  z-index: 1;
+  right: 12px;
+  bottom: 12px;
   display: grid;
-  width: clamp(33px, 3vw, 42px);
-  aspect-ratio: 1;
-  place-items: center;
-  transform: translate(-50%, -50%);
-  border-radius: 50%;
-  color: var(--grape-paper);
-  background: var(--grape-wine);
+  width: min(250px, calc(100% - 24px));
+  justify-items: start;
+  gap: 5px;
+  border: 1px solid var(--grape-stroke);
+  border-radius: 12px;
+  padding: 12px;
+  background: var(--grape-card);
+  color: var(--grape-ink);
   font-size: 13px;
 }
 
-.climate-map-marker:hover,
-.climate-map-marker:focus-visible {
-  outline: 2px solid var(--grape-wine);
-  outline-offset: 3px;
-}
-
-#climate-map-note {
-  margin-top: 11px;
+.climate-map-note {
+  margin-top: 10px;
+  color: var(--grape-muted);
   font-size: 11px;
 }
 
@@ -131,9 +126,20 @@
 }
 
 .climate-catalog-number {
+  display: flex;
+  align-items: flex-start;
+  gap: 5px;
   padding-top: 4px;
   color: var(--grape-wine);
   font-size: 11px;
+}
+
+.climate-catalog-swatch {
+  width: 9px;
+  height: 9px;
+  flex: 0 0 9px;
+  margin-top: 3px;
+  border-radius: 50%;
 }
 
 .climate-catalog-card h2 {
@@ -261,22 +267,12 @@
     font-size: 26px;
   }
 
-  .climate-map-stage {
-    transform: none;
+  .climate-map-frame {
+    min-height: 310px;
   }
 
-  .climate-map-marker {
-    width: clamp(33px, 7vw, 42px);
-    font-size: 12px;
-  }
-
-  .climate-map-ocean,
-  #climate-map-note {
-    font-size: 10px;
-  }
-
-  .climate-map-ocean {
-    left: 4%;
+  .climate-map-frame {
+    margin-inline: 12px;
   }
 
   .climate-catalog-card {

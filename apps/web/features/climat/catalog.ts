@@ -4,21 +4,12 @@ import type { ClimateType } from "./types";
 
 export const CLIMATE_CATALOG_KEY = "climates-catalog";
 
-// The catalogue map displays indicative pins, in the order specified by its design.
-export const CLIMATE_MARKERS = {
-  oceanique: [317, 339],
-  "oceanique-altere": [341, 210],
-  "semi-continental": [455, 213],
-  montagne: [514, 281],
-  mediterraneen: [503, 375],
-} as const;
-
-const markerOrder = Object.keys(CLIMATE_MARKERS);
+const climateOrder = ["oceanique", "oceanique-altere", "semi-continental", "montagne", "mediterraneen"];
 
 export function orderClimateCatalog<T extends { slug: string }>(climates: T[]): T[] {
   return [
-    ...markerOrder.flatMap((slug) => climates.filter((climate) => climate.slug === slug)),
-    ...climates.filter((climate) => !markerOrder.includes(climate.slug)),
+    ...climateOrder.flatMap((slug) => climates.filter((climate) => climate.slug === slug)),
+    ...climates.filter((climate) => !climateOrder.includes(climate.slug)),
   ];
 }
 
@@ -29,9 +20,7 @@ const defaultText = {
     title: "Les climats, à la source du vin",
     intro: "Cinq grands climats pour comprendre les terroirs français et les cépages qui s’y épanouissent.",
     mapKicker: "La France viticole",
-    mapTitle: "Choisissez un repère sur la carte",
-    ocean: "Océan\nAtlantique",
-    mapNote: "Repères de localisation · Limites climatiques non représentées",
+    mapTitle: "Explorez les climats sur la carte",
     explore: "Explorer ce climat",
     expressionsTitle: "Un climat, plusieurs expressions",
     tempoTitle: "Le climat donne le tempo",
@@ -45,9 +34,7 @@ const defaultText = {
     title: "Climate, at the source of wine",
     intro: "Five major climates help explain French terroirs and the grape varieties that thrive there.",
     mapKicker: "Wine regions of France",
-    mapTitle: "Choose a marker on the map",
-    ocean: "Atlantic\nOcean",
-    mapNote: "Indicative locations · Climate boundaries are not shown",
+    mapTitle: "Explore climates on the map",
     explore: "Explore this climate",
     expressionsTitle: "One climate, many expressions",
     tempoTitle: "Climate sets the pace",
@@ -86,7 +73,7 @@ export function getClimateCatalog(
   ) as typeof fallbacks;
 
   return {
-    labels,
+    labels: { ...labels, mapNote: localized.mapNote?.trim() || null },
     entries: orderClimateCatalog(climates).map((climate, index) => {
       const { slug } = climate;
       const defaults = defaultCards[locale][slug];
@@ -95,7 +82,7 @@ export function getClimateCatalog(
         number: String(index + 1).padStart(2, "0"),
         title: localized[`title:${slug}`]?.trim() || defaults?.[0] || getContent(climate, "name", locale),
         subtitle: localized[`subtitle:${slug}`]?.trim() || defaults?.[1] || null,
-        marker: CLIMATE_MARKERS[slug as keyof typeof CLIMATE_MARKERS],
+        color: climate.color_hex,
       };
     }),
   };
