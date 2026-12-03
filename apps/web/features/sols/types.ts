@@ -14,3 +14,25 @@ export type RelatedSoil = {
   name_fr: string;
   is_premium: boolean;
 };
+
+export type SoilSectionItem = {
+  id: string;
+  title_fr: string;
+  description_fr: string;
+  title_en?: string;
+  description_en?: string;
+};
+
+export type SoilSectionCopy = Partial<Record<
+  "originTitle" | "originNote" | "regionsTitle" | "regionsNote" |
+  "mineralsTitle" | "mineralsNote" | "effectsTitle" | "effectsNote" |
+  "aopsTitle" | "aopsNote",
+  string
+>>;
+
+export type SoilDetailSections = {
+  minerals?: SoilSectionItem[];
+  effects?: SoilSectionItem[];
+  fr?: SoilSectionCopy;
+  en?: SoilSectionCopy;
+};

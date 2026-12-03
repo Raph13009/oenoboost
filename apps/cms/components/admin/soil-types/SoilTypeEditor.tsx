@@ -19,6 +19,7 @@ import {
 import { useRouter } from "next/navigation";
 import { ChevronDown } from "lucide-react";
 import { ConfirmDialog } from "@/components/admin/ConfirmDialog";
+import { SoilSectionsEditor } from "./SoilSectionsEditor";
 import { CmsPhotoCropField } from "@/components/admin/shared/CmsPhotoCropField";
 
 const cardClass =
@@ -674,6 +675,20 @@ export function SoilTypeEditor({ soilType, onClose, onDeleted }: Props) {
               <label className={labelClass}>Slug</label>
               <input value={form.slug} onChange={(e) => update({ slug: e.target.value })} className={inputClass} />
             </div>
+            {(["fr", "en"] as const).map((locale) => {
+              const key = `catalog_summary_${locale}` as const;
+              return (
+                <label key={locale}>
+                  <span className={labelClass}>Résumé du catalogue ({locale.toUpperCase()})</span>
+                  <input
+                    value={form[key] ?? ""}
+                    onChange={(event) => update({ [key]: event.target.value })}
+                    maxLength={200}
+                    className={inputClass}
+                  />
+                </label>
+              );
+            })}
             <div className="sm:col-span-2">
               <CmsPhotoCropField
                 value={form.photo_url}
@@ -689,6 +704,8 @@ export function SoilTypeEditor({ soilType, onClose, onDeleted }: Props) {
             </div>
           </div>
         </CollapsibleCard>
+
+        {!isNew && <SoilSectionsEditor key={form.id} soilId={form.id} />}
 
         <CollapsibleCard
           title="Geological / Composition"

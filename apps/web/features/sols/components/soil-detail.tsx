@@ -1,18 +1,20 @@
 import Link from "next/link";
-import { ChevronRight } from "lucide-react";
-import type { Locale } from "@/lib/i18n/config";
-import type { RelatedAop, SoilType } from "../types";
-import type { SoilFavoriteLabels } from "./soil-favorite-button";
-import { SoilFavoriteButton } from "./soil-favorite-button";
-import { SoilCoverImage } from "./soil-cover-image";
-import { PremiumGate } from "@/components/shared/premium-gate";
+import { ArrowRight, ArrowUpRight } from "lucide-react";
+import { RichText } from "@/components/shared/rich-text";
+import { GrapePremiumButton } from "@/features/cepages/components/grape-premium-button";
 import { buildAopDetailHref } from "@/features/vignoble/lib/aop-slug";
+import type { Locale } from "@/lib/i18n/config";
+import { getContent } from "@/lib/i18n/get-content";
+import type { RelatedAop, SoilDetailSections, SoilSectionItem, SoilType } from "../types";
+import { SoilFavoriteButton, type SoilFavoriteLabels } from "./soil-favorite-button";
 
-type SoilDetailProps = {
+type Props = {
   locale: Locale;
   soil: SoilType;
   relatedAops: RelatedAop[];
-  emptyRelatedAopsLabel: string;
+  sections: SoilDetailSections;
+  backHref: string;
+  backLabel: string;
   favorite: {
     soilId: string;
     soilSlug: string;
@@ -20,142 +22,161 @@ type SoilDetailProps = {
     isLoggedIn: boolean;
   };
   favoriteLabels: SoilFavoriteLabels;
-  userPlan: "free" | "premium";
+  locked: boolean;
   labels: {
     geologicalOrigin: string;
     regions: string;
     mineralComposition: string;
     influenceOnWine: string;
     relatedAops: string;
+    noRelatedAops: string;
     premiumBadge: string;
   };
 };
 
-function DetailSection({
-  title,
-  className,
-  children,
+function SoilCollection({
+  items,
+  locale,
+  fallback,
 }: {
-  title: string;
-  className?: string;
-  children: React.ReactNode;
+  items?: SoilSectionItem[];
+  locale: Locale;
+  fallback: string;
 }) {
+  if (!items) {
+    return fallback ? <RichText className="soil-legacy" value={fallback} /> : null;
+  }
+
   return (
-    <section className={`rounded-xl border border-border bg-card p-4 md:p-5 ${className ?? ""}`}>
-      <h2 className="font-heading text-xl font-semibold">{title}</h2>
-      <div className="mt-3 text-foreground/85">{children}</div>
-    </section>
+    <ul className="soil-detail-items">
+      {items.map((item) => {
+        const useEnglish = locale === "en" && item.title_en && item.description_en;
+        return (
+          <li key={item.id}>
+            <h3>{useEnglish ? item.title_en : item.title_fr}</h3>
+            <p>{useEnglish ? item.description_en : item.description_fr}</p>
+          </li>
+        );
+      })}
+    </ul>
   );
 }
 
 export function SoilDetail({
-  locale: _locale,
+  locale,
   soil,
   relatedAops,
-  emptyRelatedAopsLabel,
+  sections,
+  backHref,
+  backLabel,
   favorite,
   favoriteLabels,
-  userPlan,
+  locked,
   labels,
-}: SoilDetailProps) {
-  void _locale;
-  const textClass = "whitespace-pre-line leading-relaxed";
+}: Props) {
+  const fr = locale === "fr";
+  const copy = { ...sections.fr, ...(!fr && sections.en) };
+  const origin = getContent(soil, "geological_origin", locale);
+  const regions = getContent(soil, "regions", locale);
+  const minerals = getContent(soil, "mineral_composition", locale);
+  const effects = getContent(soil, "wine_influence", locale);
+  const name = getContent(soil, "name", locale);
+  const hasMinerals = sections.minerals ? sections.minerals.length > 0 : Boolean(minerals);
+  const hasEffects = sections.effects ? sections.effects.length > 0 : Boolean(effects);
 
   return (
-    <div className="flex flex-col gap-6 md:gap-8">
-      <div className="overflow-hidden rounded-2xl border border-border bg-card">
-        <div className="flex flex-col md:flex-row md:items-stretch">
-          <div className="order-2 flex flex-1 flex-col justify-center gap-4 px-4 py-5 md:order-1 md:min-w-0 md:px-6 md:py-6">
-            <div className="flex flex-wrap items-start justify-between gap-3">
-              <div className="flex min-w-0 flex-wrap items-center gap-3">
-                <h1 className="font-heading text-3xl font-semibold text-wine md:text-4xl">
-                  {soil.name_fr}
-                </h1>
-                {soil.is_premium && (
-                  <span className="rounded-full border border-border px-2.5 py-1 text-xs text-muted-foreground">
-                    {labels.premiumBadge}
-                  </span>
-                )}
-              </div>
-
-              <SoilFavoriteButton
-                soilId={favorite.soilId}
-                soilSlug={favorite.soilSlug}
-                initialFavorited={favorite.initialFavorited}
-                isLoggedIn={favorite.isLoggedIn}
-                labels={favoriteLabels}
-              />
-            </div>
-          </div>
-
-          <div className="relative order-1 aspect-video w-full shrink-0 overflow-hidden md:order-2 md:w-[min(14rem,38vw)] lg:w-60">
-            <SoilCoverImage
-              photoUrl={soil.photo_url}
-              alt={soil.name_fr}
-              fill
-              priority
-              sizes="(max-width: 768px) 100vw, 240px"
-              className="object-cover object-left"
-            />
-          </div>
+    <article className="soil-detail">
+      <header className="soil-detail-heading">
+        <div>
+          <p className="cepages-kicker">
+            {fr ? "Sol" : "Soil"}{soil.carousel_order !== null ? ` / ${String(soil.carousel_order).padStart(2, "0")}` : ""}
+          </p>
+          <h1>{name}</h1>
         </div>
-      </div>
+        <div className="soil-detail-actions">
+          {soil.is_premium && <span className="cepages-kicker">{labels.premiumBadge}</span>}
+          <SoilFavoriteButton {...favorite} labels={favoriteLabels} />
+        </div>
+      </header>
 
-      <PremiumGate isPremium={soil.is_premium} userPlan={userPlan}>
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 md:gap-5">
-        <DetailSection title={labels.geologicalOrigin}>
-          <p className={textClass}>{soil.geological_origin_fr || "..."}</p>
-        </DetailSection>
+      {locked ? (
+        <section className="soil-locked">
+          <p className="cepages-kicker">OenoBoost Premium</p>
+          <h2>{fr ? "Découvrez ce sol en détail" : "Explore this soil in depth"}</h2>
+          <p>{fr ? "Retrouvez son origine, sa composition minérale et son influence sur la vigne et le vin." : "Discover its origin, mineral composition and influence on the vine and wine."}</p>
+          <GrapePremiumButton className="cepages-upsell-button">
+            {fr ? "Débloquer la fiche complète" : "Unlock the full profile"} <ArrowRight size={16} aria-hidden="true" />
+          </GrapePremiumButton>
+        </section>
+      ) : (
+        <>
+          {(origin || regions || copy.originNote || copy.regionsNote) && (
+            <div className="soil-facts">
+              {(origin || copy.originNote) && (
+                <section>
+                  <p className="cepages-kicker">01 / {labels.geologicalOrigin}</p>
+                  <h2>{copy.originTitle || labels.geologicalOrigin}</h2>
+                  {origin && <RichText value={origin} />}
+                  {copy.originNote && <p className="soil-note">{copy.originNote}</p>}
+                </section>
+              )}
+              {(regions || copy.regionsNote) && (
+                <section className="soil-green">
+                  <p className="cepages-kicker">02 / {labels.regions}</p>
+                  <h2>{copy.regionsTitle || (fr ? "Où le trouve-t-on ?" : "Where is it found?")}</h2>
+                  {regions && <RichText value={regions} />}
+                  {copy.regionsNote && <p className="soil-note">{copy.regionsNote}</p>}
+                </section>
+              )}
+            </div>
+          )}
 
-        <DetailSection title={labels.regions}>
-          <p className={textClass}>{soil.regions_fr || "..."}</p>
-        </DetailSection>
+          {(hasMinerals || copy.mineralsNote) && (
+            <section className="soil-minerals">
+              <p className="cepages-kicker">03 / {labels.mineralComposition}</p>
+              <h2>{copy.mineralsTitle || labels.mineralComposition}</h2>
+              {hasMinerals && <SoilCollection items={sections.minerals} locale={locale} fallback={minerals} />}
+              {copy.mineralsNote && <p className="soil-note">{copy.mineralsNote}</p>}
+            </section>
+          )}
+          {(hasEffects || copy.effectsNote) && (
+            <section className="soil-effects soil-green">
+              <p className="cepages-kicker">04 / {labels.influenceOnWine}</p>
+              <h2>{copy.effectsTitle || (fr ? "D’abord un effet sur la vigne" : "It starts with the vine")}</h2>
+              {hasEffects && <SoilCollection items={sections.effects} locale={locale} fallback={effects} />}
+              {copy.effectsNote && <p className="soil-note">{copy.effectsNote}</p>}
+            </section>
+          )}
 
-        <DetailSection title={labels.mineralComposition}>
-          <p className={textClass}>{soil.mineral_composition_fr || "..."}</p>
-        </DetailSection>
-
-        <DetailSection title={labels.influenceOnWine}>
-          <p className={textClass}>{soil.wine_influence_fr || "..."}</p>
-        </DetailSection>
-
-        <DetailSection title={labels.relatedAops} className="md:col-span-2">
-          {relatedAops.length === 0 ? (
-            <p className="text-muted-foreground">{emptyRelatedAopsLabel}</p>
-          ) : (
-            <ul className="flex flex-col gap-3">
-              {relatedAops.map((aop) => {
-                const name = aop.name;
-                const href = buildAopDetailHref(aop.region_slug, aop.slug, {
-                  subregion: aop.subregion_slug,
-                  from: "soil",
-                  soilSlug: soil.slug,
-                });
-                return (
+          <section className="soil-related">
+            <p className="cepages-kicker">05 / {labels.relatedAops}</p>
+            <h2>{copy.aopsTitle || (fr ? "Retrouver ce sol dans les appellations" : "Find this soil in the appellations")}</h2>
+            {copy.aopsNote && <p className="soil-note">{copy.aopsNote}</p>}
+            {relatedAops.length ? (
+              <ul>
+                {relatedAops.map((aop) => (
                   <li key={aop.id}>
-                    <Link
-                      href={href}
-                      className="group flex min-w-0 items-center justify-between gap-3 rounded-xl border border-border bg-card px-4 py-3 text-foreground transition-colors hover:border-wine/20 hover:bg-muted/20"
-                    >
-                      <span className="min-w-0 flex-1 truncate font-medium">
-                        {name}
+                    <Link href={buildAopDetailHref(aop.region_slug, aop.slug, {
+                      from: "soil",
+                      soilSlug: soil.slug,
+                      subregion: aop.subregion_slug,
+                    })}>
+                      <h3>{aop.name}</h3>
+                      <span>
+                        {fr ? "Consulter l’AOP" : "View the appellation"} <ArrowUpRight size={12} aria-hidden="true" />
                       </span>
-                      <span className="shrink-0 text-xs text-muted-foreground">
-                        AOP
-                      </span>
-                      <ChevronRight
-                        className="h-5 w-5 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-wine"
-                        aria-hidden
-                      />
                     </Link>
                   </li>
-                );
-              })}
-            </ul>
-          )}
-        </DetailSection>
-        </div>
-      </PremiumGate>
-    </div>
+                ))}
+              </ul>
+            ) : <p className="soil-note">{labels.noRelatedAops}</p>}
+          </section>
+        </>
+      )}
+
+      <Link href={backHref} className="soil-bottom-link">
+        ← {backHref === "/sols" ? (fr ? "Revenir à tous les sols" : "Back to all soils") : backLabel}
+      </Link>
+    </article>
   );
 }

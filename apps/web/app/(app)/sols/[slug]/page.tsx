@@ -8,6 +8,7 @@ import { SoilDetail } from "@/features/sols/components/soil-detail";
 import { isSoilFavorited } from "@/features/sols/queries/soil-favorites.queries";
 import {
   getRelatedAopsForSoil,
+  getSoilDetailSections,
   getSoilBySlug,
 } from "@/features/sols/queries/soils.queries";
 
@@ -27,29 +28,28 @@ export default async function SoilDetailPage({ params, searchParams }: Props) {
     notFound();
   }
 
-  const [relatedAops, user] = await Promise.all([
-    getRelatedAopsForSoil(soil.id),
-    getCurrentUser(),
+  const user = await getCurrentUser();
+  const locked = soil.is_premium && user?.plan !== "premium";
+  const [relatedAops, sections, initialFavorited] = await Promise.all([
+    locked ? [] : getRelatedAopsForSoil(soil.id),
+    locked ? {} : getSoilDetailSections(soil.id),
+    user ? isSoilFavorited(user.id, soil.id) : false,
   ]);
-
-  const initialFavorited = user
-    ? await isSoilFavorited(user.id, soil.id)
-    : false;
 
   const isFromFavorites = qp.from === "favorites";
   const backHref = isFromFavorites ? "/profil/favoris" : "/sols";
   const backLabel = isFromFavorites
     ? dict.favorites.backToFavorites
-    : dict.sols.backToSoils;
+    : locale === "fr" ? "Tous les sols" : "All soils";
 
   return (
-    <div className="flex flex-col gap-6">
-      <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+    <>
+      <div className="cepages-back">
         <Link
           href={backHref}
-          className="inline-flex items-center gap-1 text-sm text-muted-foreground transition-colors hover:text-wine"
+          className="cepages-back-link"
         >
-          <ArrowLeft className="h-4 w-4" />
+          <ArrowLeft size={14} aria-hidden="true" />
           {backLabel}
         </Link>
         {isFromFavorites && (
@@ -65,9 +65,11 @@ export default async function SoilDetailPage({ params, searchParams }: Props) {
       <SoilDetail
         locale={locale}
         soil={soil}
-        userPlan={user?.plan === "premium" ? "premium" : "free"}
+        locked={locked}
+        sections={sections}
+        backHref={backHref}
+        backLabel={backLabel}
         relatedAops={relatedAops}
-        emptyRelatedAopsLabel={dict.sols.noRelatedAops}
         favorite={{
           soilId: soil.id,
           soilSlug: soil.slug,
@@ -97,9 +99,10 @@ export default async function SoilDetailPage({ params, searchParams }: Props) {
           mineralComposition: dict.sols.mineralComposition,
           influenceOnWine: dict.sols.influenceOnWine,
           relatedAops: dict.sols.relatedAops,
+          noRelatedAops: dict.sols.noRelatedAops,
           premiumBadge: dict.sols.premiumBadge,
         }}
       />
-    </div>
+    </>
   );
 }

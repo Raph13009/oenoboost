@@ -1,0 +1,324 @@
+.soils {
+  --grape-footer: #f3f2df;
+  --grape-green: #e7ecd5;
+}
+
+.soils .cepages-header {
+  grid-template-columns: 1fr auto 1.4fr;
+}
+
+.soils .cepages-nav {
+  gap: clamp(18px, 3.2vw, 46px);
+}
+
+.soil-library {
+  min-height: 920px;
+}
+
+.soil-crumb {
+  display: flex;
+  gap: 7px;
+  color: var(--grape-muted);
+  font-size: 13px;
+}
+
+.soil-library-heading {
+  margin-block: 16px 38px;
+}
+
+.soil-library-heading h1,
+.soil-detail-heading h1 {
+  font-size: clamp(44px, 4vw, 58px);
+}
+
+.soil-library-heading p {
+  margin-top: 16px;
+  font-size: 17px;
+  color: var(--grape-muted);
+}
+
+.soil-library-grid,
+.soil-detail-items {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 24px;
+}
+
+.soil-library-card > *,
+.soil-facts > section,
+.soil-minerals li,
+.soil-legacy,
+.soil-related a {
+  border: 1px solid var(--grape-stroke);
+  border-radius: 12px;
+  background: var(--grape-card);
+}
+
+.soil-library-card > * {
+  display: flex;
+  flex-direction: column;
+  min-height: 228px;
+  height: 100%;
+  padding: 25px 23px;
+}
+
+.soil-library-card[data-featured="true"] > a,
+.soil-library-card > a:hover,
+.soil-library-card > a:focus-visible {
+  border-color: var(--grape-wine);
+  background: var(--grape-pink);
+}
+
+.soil-library-card h2 {
+  margin-top: 23px;
+  font-size: 35px;
+}
+
+.soil-library-summary {
+  margin-top: 14px;
+  color: var(--grape-muted);
+}
+
+.soil-library-action {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin-top: auto;
+  padding-top: 27px;
+  color: var(--grape-muted);
+  font-size: 13px;
+}
+
+.soil-library-card > a .soil-library-action,
+.soil-bottom-link {
+  color: var(--grape-wine);
+}
+
+.soil-empty {
+  color: var(--grape-muted);
+  padding-block: 38px;
+}
+
+.soil-detail-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 14px;
+  margin-block: 17px 48px;
+}
+
+.soil-detail-heading h1 {
+  margin-top: 25px;
+}
+
+.soil-detail-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.soil-detail h2 {
+  margin-block: 14px 22px;
+  font-size: clamp(28px, 3vw, 38px);
+}
+
+.soil-detail h3 {
+  font-size: 29px;
+}
+
+.soil-detail :where(.soil-note, .soil-library-summary) {
+  white-space: pre-line;
+}
+
+.soil-facts {
+  display: grid;
+  grid-template-columns: minmax(0, 1.42fr) minmax(0, 1fr);
+  gap: 24px;
+}
+
+.soil-facts > section {
+  min-height: 300px;
+  padding: 26px 27px;
+  font-size: 17px;
+  line-height: 1.45;
+}
+
+.soil-facts h2 {
+  font-size: clamp(28px, 2.7vw, 34px);
+}
+
+.soil-facts .soil-green,
+.soil-green {
+  border-color: transparent;
+  background: var(--grape-green);
+}
+
+.soil-green .cepages-kicker {
+  color: #43563c;
+}
+
+.soil-note {
+  margin-top: 27px;
+  color: var(--grape-muted);
+  font-size: 15px;
+}
+
+.soil-facts .soil-note {
+  margin-top: 30px;
+}
+
+.soil-minerals,
+.soil-related {
+  margin-top: 45px;
+}
+
+.soil-minerals li,
+.soil-legacy {
+  padding: 19px 23px;
+  min-height: 158px;
+  line-height: 1.45;
+}
+
+.soil-minerals li p,
+.soil-effects li p {
+  margin-top: 14px;
+  white-space: pre-line;
+}
+
+.soil-minerals li p {
+  color: var(--grape-muted);
+}
+
+.soil-effects,
+.soil-locked {
+  margin-top: 70px;
+  padding: 26px 27px 22px;
+  border-radius: 12px;
+}
+
+.soil-effects h2 {
+  margin-bottom: 24px;
+}
+
+.soil-effects .soil-legacy {
+  min-height: auto;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+
+.soil-effects li {
+  line-height: 1.45;
+}
+
+.soil-effects .soil-note {
+  margin-top: 32px;
+  color: #43563c;
+  font-size: 13px;
+}
+
+.soil-related h2 {
+  margin-bottom: 14px;
+}
+
+.soil-related .soil-note {
+  margin-top: 0;
+}
+
+.soil-related ul {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px 24px;
+  margin-top: 24px;
+}
+
+.soil-related a {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  gap: 9px;
+  padding: 15px 23px;
+}
+
+.soil-related a:hover {
+  border-color: var(--grape-wine);
+}
+
+.soil-related a span,
+.soil-bottom-link {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--grape-wine);
+  font-size: 13px;
+}
+
+.soil-bottom-link {
+  width: fit-content;
+  margin-block: 35px 30px;
+}
+
+.soil-locked {
+  margin-top: 0;
+  padding: 33px;
+  background: var(--grape-wine);
+  color: var(--grape-paper);
+}
+
+.soil-locked .cepages-kicker {
+  color: inherit;
+}
+
+@media (max-width: 850px) {
+  .soils .cepages-header {
+    grid-template-columns: 1fr auto;
+  }
+
+  .soil-library {
+    min-height: auto;
+  }
+
+  .soil-library-grid,
+  .soil-detail-items {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .soil-facts {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .soil-facts > section {
+    min-height: auto;
+  }
+}
+
+@media (max-width: 550px) {
+  .soil-library-grid,
+  .soil-detail-items,
+  .soil-related ul {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 15px;
+  }
+
+  .soil-library-card > * {
+    min-height: 172px;
+  }
+
+  .soil-detail-heading {
+    margin-bottom: 28px;
+  }
+
+  .soil-facts > section,
+  .soil-effects,
+  .soil-locked {
+    padding: 20px;
+  }
+
+  .soil-effects {
+    margin-top: 40px;
+  }
+
+  .soil-minerals li {
+    min-height: auto;
+  }
+}

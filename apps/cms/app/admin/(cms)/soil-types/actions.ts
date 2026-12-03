@@ -1,6 +1,9 @@
 "use server";
 
 import { getSupabaseAdmin } from "@/lib/supabase";
+import { getAdminUser } from "@/lib/auth";
+import { soilDetailSectionsSchema, type SoilDetailSections } from "@/lib/soil-detail-sections";
+
 import { revalidatePath } from "next/cache";
 import { randomUUID } from "crypto";
 
@@ -9,6 +12,8 @@ export type SoilType = {
   slug: string;
   name_fr: string;
   name_en: string | null;
+  catalog_summary_fr?: string | null;
+  catalog_summary_en?: string | null;
   photo_url: string | null;
   geological_origin_fr: string | null;
   geological_origin_en: string | null;
@@ -101,13 +106,43 @@ export async function getSoilTypes(): Promise<SoilTypeListItem[]> {
 
 export async function getSoilType(id: string): Promise<SoilType | null> {
   const supabase = getSupabaseAdmin();
-  const { data, error } = await supabase
+  const lookup = (columns: string) => supabase
     .from("soil_types")
-    .select(SOIL_TYPE_DETAIL_COLUMNS)
+    .select(columns)
     .eq("id", id)
-    .single();
-  if (error || !data) return null;
-  return data as SoilType;
+    .single()
+    .overrideTypes<SoilType, { merge: false }>();
+  let result = await lookup(`${SOIL_TYPE_DETAIL_COLUMNS},catalog_summary_fr,catalog_summary_en`);
+  if (result.error?.code === "42703") result = await lookup(SOIL_TYPE_DETAIL_COLUMNS);
+  return result.data ?? null;
+}
+
+export async function getSoilSections(id: string): Promise<{ content?: SoilDetailSections; error?: string }> {
+  if (!(await getAdminUser())) return { error: "Session administrateur requise." };
+  const { data, error } = await getSupabaseAdmin()
+    .from("soil_detail_sections")
+    .select("content")
+    .eq("soil_type_id", id)
+    .maybeSingle();
+  if (error) return { error: error.message };
+  return { content: (data?.content ?? {}) as SoilDetailSections };
+}
+
+export async function saveSoilSections(
+  id: string,
+  content: SoilDetailSections,
+): Promise<{ error?: string }> {
+  if (!(await getAdminUser())) return { error: "Session administrateur requise." };
+  const parsed = soilDetailSectionsSchema.safeParse(content);
+  if (!parsed.success) {
+    return { error: "Renseignez un titre et une description en français pour chaque encadré. Vérifiez la longueur des champs." };
+  }
+  const { error } = await getSupabaseAdmin()
+    .from("soil_detail_sections")
+    .upsert({ soil_type_id: id, content: parsed.data });
+  if (error) return { error: error.message };
+  revalidatePath("/admin/soil-types");
+  return {};
 }
 
 type SoilTypeForm = Omit<SoilType, "id" | "created_at" | "updated_at" | "deleted_at"> & { id?: string };
@@ -117,6 +152,8 @@ function formToRow(form: SoilTypeForm): Record<string, unknown> {
     slug: form.slug || null,
     name_fr: form.name_fr || "",
     name_en: form.name_en || null,
+    ...(form.catalog_summary_fr !== undefined && { catalog_summary_fr: form.catalog_summary_fr?.trim() || null }),
+    ...(form.catalog_summary_en !== undefined && { catalog_summary_en: form.catalog_summary_en?.trim() || null }),
     photo_url: form.photo_url || null,
     geological_origin_fr: form.geological_origin_fr || null,
     geological_origin_en: form.geological_origin_en || null,
@@ -136,6 +173,10 @@ function formToRow(form: SoilTypeForm): Record<string, unknown> {
 }
 
 export async function createSoilType(form: SoilTypeForm): Promise<{ error?: string }> {
+  if (!(await getAdminUser())) return { error: "Session administrateur requise." };
+  if ([form.catalog_summary_fr, form.catalog_summary_en].some((text) => text && text.length > 200)) {
+    return { error: "Le résumé du catalogue est limité à 200 caractères." };
+  }
   const supabase = getSupabaseAdmin();
   const row = formToRow(form);
   const { error } = await supabase.from("soil_types").insert(row);
@@ -145,6 +186,10 @@ export async function createSoilType(form: SoilTypeForm): Promise<{ error?: stri
 }
 
 export async function updateSoilType(id: string, form: SoilTypeForm): Promise<{ error?: string }> {
+  if (!(await getAdminUser())) return { error: "Session administrateur requise." };
+  if ([form.catalog_summary_fr, form.catalog_summary_en].some((text) => text && text.length > 200)) {
+    return { error: "Le résumé du catalogue est limité à 200 caractères." };
+  }
   const supabase = getSupabaseAdmin();
   const row = formToRow(form);
   const { error } = await supabase.from("soil_types").update(row).eq("id", id);

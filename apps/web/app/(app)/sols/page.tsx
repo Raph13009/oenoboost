@@ -1,54 +1,54 @@
-import { getDictionary } from "@/lib/i18n/get-dictionary";
+import Link from "next/link";
+import { ArrowRight } from "lucide-react";
+import { getContent } from "@/lib/i18n/get-content";
 import { getServerLocale } from "@/lib/i18n/server";
-import { SoilsCarousel } from "@/features/sols/components/soils-carousel";
-import { SolsScrollLock } from "@/features/sols/components/sols-scroll-lock";
-import { getPublishedSoils } from "@/features/sols/queries/soils.queries";
+import { getSoilCatalog } from "@/features/sols/queries/soils.queries";
 
-export const metadata = {
-  title: "Sols — OenoBoost",
-};
+export const metadata = { title: "Sols — OenoBoost" };
 
 export default async function SoilsPage() {
-  const locale = await getServerLocale();
-  const dict = await getDictionary(locale);
-  const soils = await getPublishedSoils();
+  const [locale, soils] = await Promise.all([getServerLocale(), getSoilCatalog()]);
+  const fr = locale === "fr";
+  const firstPublished = soils.find((soil) => soil.status === "published");
 
   return (
-    <>
-      {/** Uniquement l’accueil /sols : pas de scroll vertical page (les fiches /sols/[slug] restent scrollables). */}
-      <SolsScrollLock />
-      <div
-        className={
-          soils.length > 0
-            ? "flex min-h-0 flex-col gap-8 md:gap-12"
-            : "flex min-h-[calc(100dvh-3.5rem)] flex-col gap-8 md:min-h-0"
-        }
-      >
-      <header className="flex shrink-0 flex-col gap-2 md:gap-3">
-        <h1 className="font-heading text-3xl font-semibold md:text-4xl">
-          {dict.sols.title}
-        </h1>
-        <p className="max-w-2xl text-[15px] leading-relaxed text-neutral-600 md:text-base">
-          {dict.sols.intro}
-        </p>
+    <div className="soil-library">
+      <p className="soil-crumb">
+        <Link href="/#explorer">{fr ? "Apprendre" : "Learn"}</Link>
+        <span aria-hidden="true">/</span>
+        {fr ? "Sols" : "Soils"}
+      </p>
+      <header className="soil-library-heading">
+        <h1>{fr ? "Les sols, là où la vigne prend racine" : "Soils, where the vine takes root"}</h1>
+        <p>{fr ? "Explorez les grandes familles de sols et leur rôle dans l’expression des terroirs." : "Explore soil families and how they shape the character of terroirs."}</p>
       </header>
-
-        {soils.length === 0 ? (
-        <p className="flex min-h-[16rem] items-center justify-center text-center text-muted-foreground">
-          {dict.common.empty}
-        </p>
+      {soils.length ? (
+        <ul className="soil-library-grid">
+          {soils.map((soil, index) => {
+            const published = soil.status === "published";
+            const summary = getContent(soil, "catalog_summary", locale);
+            const card = (
+              <>
+                <p className="cepages-kicker">{String(index + 1).padStart(2, "0")} / {fr ? "Type de sol" : "Soil type"}</p>
+                <h2>{getContent(soil, "name", locale)}</h2>
+                {summary && <p className="soil-library-summary">{summary}</p>}
+                <p className="soil-library-action">
+                  {published
+                    ? <>{fr ? "Explorer ce sol" : "Explore this soil"} <ArrowRight size={13} aria-hidden="true" /></>
+                    : fr ? "À découvrir prochainement" : "Coming soon"}
+                </p>
+              </>
+            );
+            return (
+              <li className="soil-library-card" data-featured={soil.id === firstPublished?.id} key={soil.id}>
+                {published ? <Link href={`/sols/${encodeURIComponent(soil.slug)}`}>{card}</Link> : <div>{card}</div>}
+              </li>
+            );
+          })}
+        </ul>
       ) : (
-        <div
-          className="-mx-6 w-[calc(100%+3rem)] flex-none shrink-0 self-stretch pb-2 md:mx-0 md:ml-[calc(50%-50vw)] md:w-screen md:max-w-[100vw] md:pb-4"
-        >
-          <SoilsCarousel
-            soils={soils}
-            prevLabel={dict.sols.carouselPrevAria}
-            nextLabel={dict.sols.carouselNextAria}
-          />
-        </div>
+        <p className="soil-empty">{fr ? "Aucune fiche sol disponible." : "No soil profiles available."}</p>
       )}
     </div>
-    </>
   );
 }

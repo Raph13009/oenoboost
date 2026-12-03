@@ -84,9 +84,12 @@ test.describe("Published content health", () => {
     const { data, error } = await supabase
       .from("soil_types")
       .select("slug")
+      .eq("status", "published")
+      .is("deleted_at", null)
       .order("carousel_order", { ascending: true })
       .limit(BATCH);
     expect(error).toBeNull();
+    expect(data?.length).toBeGreaterThan(0);
 
     for (const row of data ?? []) {
       const probe = attachErrorProbe(page);
