@@ -71,23 +71,19 @@ export function VinificationTimeline({
     return () => observer.disconnect();
   }, [steps]);
 
-  const phaseIndex = Math.max(
-    0,
-    phases.findIndex((phase) => phase.key === activePhase),
-  );
-
   function scrollToStep(index: number) {
     const node = stepRefs.current[index];
     if (!node) return;
     node.scrollIntoView({ behavior: "smooth", block: "center" });
   }
 
-  function goPhase(delta: number) {
-    const next = phases[phaseIndex + delta];
-    if (!next) return;
-    setActivePhase(next.key);
-    const first = next.stepIndexes[0];
-    if (first !== undefined) scrollToStep(first);
+  function goStep(delta: number) {
+    const next = activeStep + delta;
+    if (next < 0 || next >= steps.length) return;
+    setActiveStep(next);
+    const phaseKey = steps[next]?.phase_key?.trim().toLowerCase();
+    if (phaseKey) setActivePhase(phaseKey);
+    scrollToStep(next);
   }
 
   return (
@@ -114,17 +110,17 @@ export function VinificationTimeline({
             <div className="vf-phase-nav">
               <button
                 type="button"
-                aria-label="Previous phase"
-                disabled={phaseIndex <= 0}
-                onClick={() => goPhase(-1)}
+                aria-label="Previous step"
+                disabled={activeStep <= 0}
+                onClick={() => goStep(-1)}
               >
                 ↑
               </button>
               <button
                 type="button"
-                aria-label="Next phase"
-                disabled={phaseIndex >= phases.length - 1}
-                onClick={() => goPhase(1)}
+                aria-label="Next step"
+                disabled={activeStep >= steps.length - 1}
+                onClick={() => goStep(1)}
               >
                 ↓
               </button>
