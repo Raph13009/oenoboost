@@ -17,7 +17,7 @@ export async function VinificationShell({
     <div className="vinification-fiche">
       <header className="vf-header vf-shell">
         <Link href="/" className="vf-brand">
-          OenoBoost
+          Oenoboost
         </Link>
         <nav className="vf-nav" aria-label={fr ? "Navigation principale" : "Main navigation"}>
           <Link href="/">{fr ? "Découvrir" : "Discover"}</Link>
@@ -43,18 +43,20 @@ export async function VinificationShell({
         </div>
       </header>
 
-      <div className="vf-shell">
+      <div className="vf-shell vf-main">
         <EducationalProtectedLayout>{children}</EducationalProtectedLayout>
       </div>
 
       <footer className="vf-footer">
         <div className="vf-footer-inner vf-shell">
           <Link href="/" className="vf-brand">
-            OenoBoost
+            Oenoboost
           </Link>
           <nav aria-label={fr ? "Liens de pied de page" : "Footer links"}>
             <Link href="/#home-intro-title">{fr ? "À propos" : "About"}</Link>
+            <span aria-hidden="true">·</span>
             <Link href="/mentions-legales">Contact</Link>
+            <span aria-hidden="true">·</span>
             <Link href="/mentions-legales">
               {fr ? "Mentions légales" : "Legal notice"}
             </Link>

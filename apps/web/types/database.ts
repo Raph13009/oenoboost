@@ -272,6 +272,10 @@ export type VinificationStep = {
   phase_key: string | null;
   phase_label_fr: string | null;
   phase_label_en: string | null;
+  timeline_label_fr: string | null;
+  timeline_label_en: string | null;
+  timeline_context_fr: string | null;
+  timeline_context_en: string | null;
   takeaway_fr: string | null;
   takeaway_en: string | null;
   created_at: string;

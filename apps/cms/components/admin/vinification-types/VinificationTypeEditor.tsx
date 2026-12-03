@@ -249,18 +249,20 @@ function StepCard({
           <div className="grid grid-cols-1 gap-x-3 gap-y-2.5 sm:grid-cols-2">
             <div>
               <label className={labelClass}>title_fr</label>
-              <input
+              <AutoResizeTextarea
                 value={step.title_fr}
                 onChange={(e) => onChange(step.id, { title_fr: e.target.value })}
-                className={inputClass}
+                minRows={2}
+                className={textareaClass}
               />
             </div>
             <div>
               <label className={labelClass}>title_en</label>
-              <input
+              <AutoResizeTextarea
                 value={step.title_en ?? ""}
                 onChange={(e) => onChange(step.id, { title_en: e.target.value || null })}
-                className={inputClass}
+                minRows={2}
+                className={textareaClass}
               />
             </div>
             <div className="sm:col-span-2">
@@ -300,6 +302,22 @@ function StepCard({
                 className={inputClass}
               />
             </div>
+            {([
+              ["timeline_label_fr", "Libellé sur la frise (FR)", 100],
+              ["timeline_label_en", "Libellé sur la frise (EN)", 100],
+              ["timeline_context_fr", "Repère sous le titre (FR)", 240],
+              ["timeline_context_en", "Repère sous le titre (EN)", 240],
+            ] as const).map(([field, label, maxLength]) => (
+              <label key={field} className={labelClass}>
+                {label}
+                <input
+                  value={step[field] ?? ""}
+                  maxLength={maxLength}
+                  onChange={(e) => onChange(step.id, { [field]: e.target.value || null })}
+                  className={inputClass}
+                />
+              </label>
+            ))}
             <div>
               <label className={labelClass}>summary_fr</label>
               <AutoResizeTextarea
@@ -578,18 +596,7 @@ export function VinificationTypeEditor({ vinificationType, onClose, onDeleted }:
     setError(null);
     setSavingStepIds((current) => [...current, stepId]);
     try {
-      const res = await updateVinificationStep(step.id, {
-        id: step.id,
-        vinification_type_id: step.vinification_type_id,
-        step_order: step.step_order,
-        icon_url: step.icon_url,
-        title_fr: step.title_fr,
-        title_en: step.title_en,
-        summary_fr: step.summary_fr,
-        summary_en: step.summary_en,
-        detail_fr: step.detail_fr,
-        detail_en: step.detail_en,
-      });
+      const res = await updateVinificationStep(step.id, step);
       if (res.error) setError(res.error);
     } finally {
       setSavingStepIds((current) => current.filter((id) => id !== stepId));
@@ -775,18 +782,20 @@ export function VinificationTypeEditor({ vinificationType, onClose, onDeleted }:
             </div>
             <div>
               <label className={labelClass}>hero_title_fr</label>
-              <input
+              <AutoResizeTextarea
                 value={form.hero_title_fr ?? ""}
                 onChange={(e) => update({ hero_title_fr: e.target.value || null })}
-                className={inputClass}
+                minRows={2}
+                className="w-full resize-none rounded border border-slate-200 bg-white px-2 py-1.5 text-sm text-slate-900 focus:border-slate-300 focus:outline-none focus:ring-1 focus:ring-slate-200"
               />
             </div>
             <div>
               <label className={labelClass}>hero_title_en</label>
-              <input
+              <AutoResizeTextarea
                 value={form.hero_title_en ?? ""}
                 onChange={(e) => update({ hero_title_en: e.target.value || null })}
-                className={inputClass}
+                minRows={2}
+                className="w-full resize-none rounded border border-slate-200 bg-white px-2 py-1.5 text-sm text-slate-900 focus:border-slate-300 focus:outline-none focus:ring-1 focus:ring-slate-200"
               />
             </div>
             <div>

@@ -166,9 +166,9 @@ const en: Dictionary = {
     timelineExpand: "Show step details",
     timelineCollapse: "Hide step details",
     emptySteps: "No steps have been published for this method yet.",
-    detailLockedTitle: "Detailed explanation locked",
+    detailLockedTitle: "This guide is available to Premium members",
     detailLockedBody:
-      "Upgrade to Premium to read the full explanation for this step.",
+      "Upgrade to Premium to explore every step of this winemaking method.",
     takeaway: "Key takeaway",
     exploreFrieze: "Explore the frieze",
     scrollHint: "Scroll to follow the steps, from grape to bottle.",

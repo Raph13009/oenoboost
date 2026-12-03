@@ -21,6 +21,13 @@ export function isVinificationAvailable(type: VinificationType): boolean {
   return !type.is_coming_soon;
 }
 
+export function vinificationDisplayName(type: VinificationType, locale: Locale): string {
+  const name = getContent(type, "name", locale);
+  return locale === "fr"
+    ? name.replace(/^Vin (Rouge|Blanc|Rosé)$/, (_, color: string) => `Vin ${color.toLowerCase()}`)
+    : name;
+}
+
 export function buildVinificationPhases(
   steps: VinificationStep[],
   locale: Locale,

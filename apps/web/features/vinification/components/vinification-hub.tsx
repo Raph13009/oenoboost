@@ -1,8 +1,9 @@
+import { ArrowRight } from "lucide-react";
 import Link from "next/link";
 import type { Locale } from "@/lib/i18n/config";
 import { getContent } from "@/lib/i18n/get-content";
 import type { VinificationType } from "../types";
-import { formatStepCount, isVinificationAvailable } from "../utils";
+import { formatStepCount, isVinificationAvailable, vinificationDisplayName } from "../utils";
 
 export type VinificationHubLabels = {
   eyebrow: string;
@@ -40,7 +41,7 @@ export function VinificationHub({ types, locale, labels, stepCounts }: Props) {
       <section className="vf-hub-grid" aria-label={labels.title}>
         {types.map((type, index) => {
           const available = isVinificationAvailable(type);
-          const name = getContent(type, "name", locale);
+          const name = vinificationDisplayName(type, locale);
           const tagline = getContent(type, "tagline", locale);
           const blurb = getContent(type, "blurb", locale);
           const count = stepCounts[type.id] ?? 0;
@@ -52,7 +53,6 @@ export function VinificationHub({ types, locale, labels, stepCounts }: Props) {
               key={type.id}
               className="vf-hub-card"
               data-tone={tone}
-              data-available={available ? "true" : "false"}
             >
               <div>
                 <p className="vf-hub-card-kicker">
@@ -71,7 +71,7 @@ export function VinificationHub({ types, locale, labels, stepCounts }: Props) {
                     </p>
                     <Link href={`/vinification/${type.slug}`} className="vf-hub-cta">
                       {labels.discoverSteps}
-                      <span aria-hidden>→</span>
+                      <ArrowRight size={21} aria-hidden="true" />
                     </Link>
                   </>
                 ) : (

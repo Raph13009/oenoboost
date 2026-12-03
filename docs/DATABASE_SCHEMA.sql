@@ -472,6 +472,10 @@ CREATE TABLE IF NOT EXISTS public.vinification_steps (
   phase_key text,
   phase_label_fr text,
   phase_label_en text,
+  timeline_label_fr text CHECK (char_length(timeline_label_fr) <= 100),
+  timeline_label_en text CHECK (char_length(timeline_label_en) <= 100),
+  timeline_context_fr text CHECK (char_length(timeline_context_fr) <= 240),
+  timeline_context_en text CHECK (char_length(timeline_context_en) <= 240),
   takeaway_fr text,
   takeaway_en text,
   created_at timestamptz NOT NULL DEFAULT now(),
@@ -482,3 +486,46 @@ COMMENT ON TABLE public.vinification_types IS
   'Winemaking method cards for the public hub and detail pages.';
 COMMENT ON TABLE public.vinification_steps IS
   'Ordered steps for a vinification type, with optional phase tabs and takeaways.';
+
+-- Vinification detail access and public step count
+CREATE OR REPLACE FUNCTION public.get_vinification_step_count(target_type uuid)
+RETURNS bigint
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = ''
+AS $$
+  SELECT count(*)
+  FROM public.vinification_steps AS step
+  JOIN public.vinification_types AS method ON method.id = step.vinification_type_id
+  WHERE method.id = target_type
+    AND method.status = 'published'
+    AND method.deleted_at IS NULL
+    AND method.is_coming_soon IS NOT TRUE;
+$$;
+
+REVOKE ALL ON FUNCTION public.get_vinification_step_count(uuid) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.get_vinification_step_count(uuid) TO anon, authenticated;
+
+ALTER TABLE public.vinification_steps ENABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS vinification_steps_fiche_access ON public.vinification_steps;
+CREATE POLICY vinification_steps_fiche_access ON public.vinification_steps
+  AS RESTRICTIVE FOR SELECT TO anon, authenticated USING (
+    EXISTS (
+      SELECT 1 FROM public.vinification_types AS method
+      WHERE method.id = vinification_steps.vinification_type_id
+        AND method.status = 'published'
+        AND method.deleted_at IS NULL
+        AND method.is_coming_soon IS NOT TRUE
+        AND (
+          method.is_premium IS NOT TRUE
+          OR EXISTS (
+            SELECT 1 FROM public.users AS member
+            WHERE member.id = (SELECT auth.uid())
+              AND member.deleted_at IS NULL
+              AND member.plan = 'premium'
+          )
+        )
+    )
+  );

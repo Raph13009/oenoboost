@@ -1,6 +1,3 @@
--- Issue #49: editorial fields for vinification hub cards + vertical timeline.
--- Non-destructive: add nullable columns only; seed coming-soon / accents for hub.
-
 alter table public.vinification_types
   add column if not exists tagline_fr text,
   add column if not exists tagline_en text,
@@ -22,16 +19,6 @@ alter table public.vinification_steps
   add column if not exists takeaway_fr text,
   add column if not exists takeaway_en text;
 
-comment on column public.vinification_types.tagline_fr is 'Short card subtitle (CMS).';
-comment on column public.vinification_types.blurb_fr is 'Card body copy (CMS).';
-comment on column public.vinification_types.hero_title_fr is 'Optional detail-page H1; falls back to name.';
-comment on column public.vinification_types.accent_tone is 'Hub card color: rouge|blanc|rose|champagne|neutral';
-comment on column public.vinification_types.is_coming_soon is 'When true, hub card has no CTA and detail is unavailable.';
-comment on column public.vinification_types.show_on_hub is 'When false, type is omitted from the hub grid.';
-comment on column public.vinification_steps.phase_key is 'Phase group key for sticky tabs (e.g. recolte).';
-comment on column public.vinification_steps.takeaway_fr is 'À RETENIR callout under the step.';
-
--- Hub presentation aligned with Figma lot 10 (rouge live; others coming soon).
 update public.vinification_types
 set
   accent_tone = 'rouge',
@@ -90,7 +77,6 @@ set show_on_hub = false
 where slug in ('vin-doux-naturel', 'vin-maceration')
   and deleted_at is null;
 
--- Phase grouping for rouge timeline tabs (CMS-editable afterwards).
 with rouge as (
   select id from public.vinification_types where slug = 'vin-rouge' and deleted_at is null limit 1
 )
@@ -117,4 +103,4 @@ join (
   on true
 where s.vinification_type_id = r.id
   and s.step_order = v.step_order
-  and s.phase_key is null;
+  and s.phase_key is null;;

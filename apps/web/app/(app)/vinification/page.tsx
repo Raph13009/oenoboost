@@ -1,8 +1,9 @@
 import { VinificationHub } from "@/features/vinification/components/vinification-hub";
 import {
   getHubVinificationTypes,
-  getVinificationStepsForType,
+  getVinificationStepCount,
 } from "@/features/vinification/queries/vinification.queries";
+import { isVinificationAvailable } from "@/features/vinification/utils";
 import { getDictionary } from "@/lib/i18n/get-dictionary";
 import { getServerLocale } from "@/lib/i18n/server";
 
@@ -16,9 +17,9 @@ export default async function VinificationPage() {
   const types = await getHubVinificationTypes();
 
   const stepCountsEntries = await Promise.all(
-    types.map(async (type) => {
-      const steps = await getVinificationStepsForType(type.id);
-      return [type.id, steps.length] as const;
+    types.filter(isVinificationAvailable).map(async (type) => {
+      const count = await getVinificationStepCount(type.id);
+      return [type.id, count] as const;
     }),
   );
   const stepCounts = Object.fromEntries(stepCountsEntries);

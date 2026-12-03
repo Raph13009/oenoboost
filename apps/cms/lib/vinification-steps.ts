@@ -11,6 +11,10 @@ export type VinificationStepWriteInput = {
   phase_key: string | null;
   phase_label_fr: string | null;
   phase_label_en: string | null;
+  timeline_label_fr?: string | null;
+  timeline_label_en?: string | null;
+  timeline_context_fr?: string | null;
+  timeline_context_en?: string | null;
   takeaway_fr: string | null;
   takeaway_en: string | null;
 };
@@ -50,6 +54,10 @@ export function vinificationStepFormToRow(form: VinificationStepWriteInput): Rec
     phase_key: form.phase_key || null,
     phase_label_fr: form.phase_label_fr || null,
     phase_label_en: form.phase_label_en || null,
+    timeline_label_fr: form.timeline_label_fr?.trim() || null,
+    timeline_label_en: form.timeline_label_en?.trim() || null,
+    timeline_context_fr: form.timeline_context_fr?.trim() || null,
+    timeline_context_en: form.timeline_context_en?.trim() || null,
     takeaway_fr: form.takeaway_fr || null,
     takeaway_en: form.takeaway_en || null,
   };

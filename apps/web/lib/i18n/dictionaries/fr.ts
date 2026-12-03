@@ -149,7 +149,7 @@ const fr = {
     discoverSteps: "Découvrir les étapes",
     comingSoon: "À découvrir prochainement",
     stepsToExplore: "à explorer",
-    processTitle: "Comprendre le vin, un geste à la fois.",
+    processTitle: "Comprendre le vin,\nun geste à la fois.",
     process1Title: "Choisissez une vinification",
     process1Body: "Chaque style a son propre parcours.",
     process2Title: "Suivez le fil des étapes",
@@ -164,9 +164,9 @@ const fr = {
     timelineExpand: "Afficher le détail de l’étape",
     timelineCollapse: "Masquer le détail de l’étape",
     emptySteps: "Aucune étape n’est encore publiée pour cette méthode.",
-    detailLockedTitle: "Explication détaillée réservée",
+    detailLockedTitle: "Cette fiche est réservée aux membres Premium",
     detailLockedBody:
-      "Passez à Premium pour lire l’analyse complète de cette étape.",
+      "Passez à Premium pour explorer toutes les étapes de cette vinification.",
     takeaway: "À retenir",
     exploreFrieze: "Explorer la frise",
     scrollHint:

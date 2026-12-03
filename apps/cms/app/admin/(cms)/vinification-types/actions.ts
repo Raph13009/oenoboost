@@ -50,6 +50,10 @@ export type VinificationStep = {
   phase_key: string | null;
   phase_label_fr: string | null;
   phase_label_en: string | null;
+  timeline_label_fr: string | null;
+  timeline_label_en: string | null;
+  timeline_context_fr: string | null;
+  timeline_context_en: string | null;
   takeaway_fr: string | null;
   takeaway_en: string | null;
   created_at: string;
@@ -65,7 +69,7 @@ const VINIFICATION_TYPE_LIST_COLUMNS = "id,slug,name_fr,name_en,status,updated_a
 const VINIFICATION_TYPE_DETAIL_COLUMNS =
   "id,slug,name_fr,name_en,illustration_url,carousel_order,is_premium,status,published_at,tagline_fr,tagline_en,blurb_fr,blurb_en,hero_title_fr,hero_title_en,reading_minutes,level_label_fr,level_label_en,accent_tone,is_coming_soon,show_on_hub,created_at,updated_at,deleted_at";
 const VINIFICATION_STEP_COLUMNS =
-  "id,vinification_type_id,step_order,icon_url,title_fr,title_en,summary_fr,summary_en,detail_fr,detail_en,phase_key,phase_label_fr,phase_label_en,takeaway_fr,takeaway_en,created_at,updated_at";
+  "id,vinification_type_id,step_order,icon_url,title_fr,title_en,summary_fr,summary_en,detail_fr,detail_en,phase_key,phase_label_fr,phase_label_en,timeline_label_fr,timeline_label_en,timeline_context_fr,timeline_context_en,takeaway_fr,takeaway_en,created_at,updated_at";
 
 export async function getVinificationTypes(): Promise<VinificationTypeListItem[]> {
   const supabase = getSupabaseAdmin();
@@ -205,6 +209,14 @@ export async function updateVinificationStep(
     detail_fr: normalizeRichTextForStorage(form.detail_fr),
     detail_en: normalizeRichTextForStorage(form.detail_en),
   });
+  const labels = [row.timeline_label_fr, row.timeline_label_en];
+  const contexts = [row.timeline_context_fr, row.timeline_context_en];
+  if (labels.some((label) => typeof label === "string" && Array.from(label).length > 100)) {
+    return { error: "Le libellé de la frise doit contenir 100 caractères au maximum." };
+  }
+  if (contexts.some((context) => typeof context === "string" && Array.from(context).length > 240)) {
+    return { error: "Le repère de la frise doit contenir 240 caractères au maximum." };
+  }
   const { error } = await supabase.from("vinification_steps").update(row).eq("id", id);
   if (error) return { error: error.message };
   revalidatePath("/admin/vinification-types");
