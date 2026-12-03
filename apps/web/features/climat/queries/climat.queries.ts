@@ -1,4 +1,5 @@
 import { createClient } from "@/lib/supabase/server";
+import { orderClimateCatalog } from "../catalog";
 import type {
   ClimateMapFeatureCollection,
   ClimateProfileCopy,
@@ -93,15 +94,40 @@ export async function getRelatedRegionsForClimate(
     throw new Error(`Failed to fetch related regions: ${error.message}`);
   }
 
-  return ((regions ?? []) as Array<{
+  const published = ((regions ?? []) as Array<{
     id: string;
     slug: string;
     name_fr: string;
     name_en: string;
-  }>).map((r) => ({
-    ...r,
-    is_primary: primaryByRegion.get(r.id) ?? false,
+  }>).map((region) => ({
+    ...region,
+    is_primary: primaryByRegion.get(region.id) ?? false,
+    hasPublishedLink: true,
   }));
+
+  if (published.length === regionIds.length) return published;
+
+  // The public map already provides the labels of linked regions with draft fiches.
+  // Show those labels only when an outline is publicly available, without a dead link.
+  const publishedIds = new Set(published.map((region) => region.id));
+  const map = await getClimateMapGeojson().catch(() => null);
+  if (!map) return published;
+
+  const extra = new Map<string, RelatedClimateRegion>();
+  for (const { properties } of map.features) {
+    const id = properties.region_id;
+    if (!primaryByRegion.has(id) || publishedIds.has(id)) continue;
+    extra.set(id, {
+      id,
+      slug: properties.region_slug,
+      name_fr: properties.region_name_fr,
+      name_en: properties.region_name_en,
+      is_primary: primaryByRegion.get(id) ?? false,
+      hasPublishedLink: false,
+    });
+  }
+
+  return [...published, ...extra.values()].sort((a, b) => a.name_fr.localeCompare(b.name_fr, "fr"));
 }
 
 export async function getRelatedGrapesForClimate(
@@ -154,13 +180,13 @@ export async function getClimateProfilePosition(id: string) {
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("climate_types")
-    .select("id")
+    .select("id, slug")
     .is("deleted_at", null)
     .eq("status", "published")
     .order("carousel_order", { ascending: true, nullsFirst: false })
     .order("name_fr");
   if (error) throw new Error(`Failed to get climate position: ${error.message}`);
-  const published = data ?? [];
+  const published = orderClimateCatalog(data ?? []);
   const position = published.findIndex((climate) => climate.id === id) + 1;
   return position ? { position, total: published.length } : null;
 }

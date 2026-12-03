@@ -8,6 +8,7 @@ export type RelatedClimateRegion = {
   name_fr: string;
   name_en: string;
   is_primary: boolean;
+  hasPublishedLink: boolean;
 };
 
 export type RelatedClimateGrape = {

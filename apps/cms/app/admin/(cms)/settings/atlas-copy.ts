@@ -33,3 +33,27 @@ export const REGION_FIELDS = {
 export type AtlasCopy = Partial<Record<"fr" | "en", Record<string, string>>> & {
   featuredRegion?: string;
 };
+
+export const CLIMATE_CATALOG_KEY = "climates-catalog";
+
+export function getClimateCatalogFields(climates: Array<{ slug: string; name_fr: string }>) {
+  return {
+    breadcrumb: "Début du fil d’Ariane",
+    section: "Nom de la rubrique",
+    title: "Titre de la page",
+    intro: "Introduction",
+    mapKicker: "Sur-titre de la carte",
+    mapTitle: "Titre de la carte",
+    mapNote: "Note sous la carte",
+    explore: "Libellé du lien vers une fiche",
+    expressionsTitle: "Titre des encadrés",
+    tempoTitle: "Titre du premier encadré",
+    tempoBody: "Texte du premier encadré",
+    terroirTitle: "Titre du second encadré",
+    terroirBody: "Texte du second encadré",
+    ...Object.fromEntries(climates.flatMap(({ slug, name_fr }) => [
+      [`title:${slug}`, `Titre de carte · ${name_fr}`],
+      [`subtitle:${slug}`, `Accroche · ${name_fr}`],
+    ])),
+  };
+}

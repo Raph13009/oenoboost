@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { getAdminUser } from "@/lib/auth";
 import { getSupabaseAdmin } from "@/lib/supabase";
-import { PAGE_FIELDS, REGION_FIELDS, type AtlasCopy } from "./atlas-copy";
+import { CLIMATE_CATALOG_KEY, getClimateCatalogFields, PAGE_FIELDS, REGION_FIELDS, type AtlasCopy } from "./atlas-copy";
 
 export async function saveAtlasCopy(form: FormData) {
   if (!(await getAdminUser())) redirect("/admin");
@@ -22,14 +22,21 @@ export async function saveAtlasCopy(form: FormData) {
       .maybeSingle();
     return Boolean(data);
   }
-  if (key !== "page" && !(await hasRegion(key)))
+  let fields: Record<string, string> = key === "page" ? PAGE_FIELDS : REGION_FIELDS;
+  if (key === CLIMATE_CATALOG_KEY) {
+    const { data, error } = await supabase
+      .from("climate_types")
+      .select("slug, name_fr")
+      .is("deleted_at", null);
+    if (error) redirect("/admin/settings?atlas=error");
+    fields = getClimateCatalogFields(data ?? []);
+  } else if (key !== "page" && !(await hasRegion(key))) {
     redirect("/admin/settings?atlas=invalid");
+  }
   const copy: AtlasCopy = {};
   for (const locale of ["fr", "en"] as const) {
     const values: Record<string, string> = {};
-    for (const field of Object.keys(
-      key === "page" ? PAGE_FIELDS : REGION_FIELDS,
-    )) {
+    for (const field of Object.keys(fields)) {
       const value = form.get(`${locale}_${field}`);
       if (typeof value !== "string" || value.length > 700)
         redirect("/admin/settings?atlas=invalid");
@@ -57,5 +64,6 @@ export async function saveAtlasCopy(form: FormData) {
     .upsert({ key, copy });
   if (error) redirect("/admin/settings?atlas=error");
   revalidatePath("/admin/settings");
+  if (key === CLIMATE_CATALOG_KEY) revalidatePath("/climat");
   redirect(`/admin/settings?atlas=saved&region=${encodeURIComponent(key)}`);
 }

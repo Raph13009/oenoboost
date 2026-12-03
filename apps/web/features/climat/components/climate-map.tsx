@@ -2,7 +2,8 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { useRouter } from "next/navigation";
+import { ArrowUpRight } from "lucide-react";
+import Link from "next/link";
 import type { Locale } from "@/lib/i18n/config";
 import { useMapboxMap } from "@/components/map/use-mapbox-map";
 import {
@@ -11,22 +12,17 @@ import {
   type Bounds,
 } from "@/components/map/geo/geometry";
 import { raisePlaceLabelsToTop } from "@/components/map/map-label-utils";
-import type {
-  ClimateMapFeatureCollection,
-  ClimateType,
-} from "../types";
+import type { getClimateCatalog } from "../catalog";
+import type { ClimateMapFeatureCollection } from "../types";
 
 const SOURCE_ID = "climate-regions";
 const FILL_LAYER_ID = "climate-regions-fill";
 const LINE_LAYER_ID = "climate-regions-line";
 
-type Props = {
+type Props = ReturnType<typeof getClimateCatalog> & {
   geojson: ClimateMapFeatureCollection;
-  climates: ClimateType[];
   locale: Locale;
-  legendTitle: string;
   secondaryLabel: string;
-  mapHint: string;
 };
 
 function featureBounds(
@@ -43,13 +39,11 @@ function featureBounds(
 
 export function ClimateMap({
   geojson,
-  climates,
+  entries,
+  labels,
   locale,
-  legendTitle,
   secondaryLabel,
-  mapHint,
 }: Props) {
-  const router = useRouter();
   const containerRef = useRef<HTMLDivElement | null>(null);
   const { map, ready } = useMapboxMap(containerRef, {
     center: [2.5, 46.5],
@@ -66,8 +60,8 @@ export function ClimateMap({
   } | null>(null);
 
   const climateBySlug = useMemo(() => {
-    return new Map(climates.map((c) => [c.slug, c]));
-  }, [climates]);
+    return new Map(entries.map((entry) => [entry.slug, entry]));
+  }, [entries]);
 
   const franceFit = useMemo(() => {
     return unionBounds(
@@ -175,82 +169,85 @@ export function ClimateMap({
     };
   }, [map, ready, filteredGeojson, franceFit, locale]);
 
+  const selected = popup?.climateSlug ?? activeClimateSlug;
+
+  function selectClimate(slug: string) {
+    const next = activeClimateSlug === slug ? null : slug;
+    setActiveClimateSlug(next);
+    setPopup(null);
+  }
+
   return (
-    <div className="flex flex-col gap-3">
-      <div className="relative overflow-hidden rounded-2xl border border-border bg-card">
-        <div ref={containerRef} className="h-[22rem] w-full md:h-[28rem]" />
+    <div className="climate-catalog-grid">
+      <section className="climate-map-panel" aria-labelledby="climate-map-title">
+        <p className="cepages-kicker">{labels.mapKicker}</p>
+        <h2 id="climate-map-title">{labels.mapTitle}</h2>
+        <div className="climate-map-frame">
+          <div
+            ref={containerRef}
+            className="climate-map-canvas"
+            role="region"
+            aria-label={labels.mapTitle}
+            data-map-ready={Boolean(map && ready)}
+          />
+          {popup && (
+            <div className="climate-map-popup">
+              <p className="font-semibold">{popup.regionName}</p>
+              <p>{popup.climateName}</p>
+              {popup.secondary.length > 0 && (
+                <p className="text-xs">
+                  {secondaryLabel}: {popup.secondary
+                    .map((slug) => climateBySlug.get(slug)?.title ?? slug)
+                    .join(", ")}
+                </p>
+              )}
+              {climateBySlug.has(popup.climateSlug) && (
+                <Link
+                  href={`/climat/${popup.climateSlug}`}
+                  className="inline-flex rounded-full bg-wine px-3 py-1 text-sm font-medium text-white"
+                >
+                  {popup.climateName}
+                </Link>
+              )}
+            </div>
+          )}
+        </div>
 
-        {popup ? (
-          <div className="absolute bottom-3 left-3 right-3 z-10 rounded-xl border border-white/70 bg-white/95 p-3 shadow-md backdrop-blur-sm md:left-auto md:right-3 md:w-72">
-            <p className="text-sm font-semibold text-foreground">
-              {popup.regionName}
-            </p>
-            <p className="mt-1 text-sm text-muted-foreground">
-              {popup.climateName}
-            </p>
-            {popup.secondary.length > 0 ? (
-              <p className="mt-1 text-xs text-muted-foreground">
-                {secondaryLabel}:{" "}
-                {popup.secondary
-                  .map((slug) => {
-                    const c = climateBySlug.get(slug);
-                    if (!c) return slug;
-                    return locale === "en" ? c.name_en : c.name_fr;
-                  })
-                  .join(", ")}
-              </p>
-            ) : null}
-            <button
-              type="button"
-              onClick={() => router.push(`/climat/${popup.climateSlug}`)}
-              className="mt-3 inline-flex rounded-full bg-wine px-3.5 py-1.5 text-sm font-medium text-white transition-colors hover:bg-wine/90"
-            >
-              {popup.climateName}
-            </button>
-          </div>
-        ) : null}
-      </div>
+        {labels.mapNote && <p className="climate-map-note">{labels.mapNote}</p>}
+      </section>
 
-      <div className="rounded-2xl border border-border bg-card p-3 md:p-4">
-        <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-          {legendTitle}
-        </p>
-        <ul className="mt-2.5 flex flex-wrap gap-2">
-          {climates.map((climate) => {
-            const name =
-              locale === "en" ? climate.name_en : climate.name_fr;
-            const active = activeClimateSlug === climate.slug;
-            return (
-              <li key={climate.id}>
+      <ol className="climate-catalog-list" aria-label={labels.section}>
+        {entries.map((entry) => (
+          <li
+            key={entry.slug}
+            id={`climate-card-${entry.slug}`}
+            className="climate-catalog-card"
+            data-selected={selected === entry.slug}
+          >
+            <span className="climate-catalog-number" aria-hidden="true">
+              {entry.number}
+              {entry.color && (
+                <span className="climate-catalog-swatch" style={{ backgroundColor: entry.color }} />
+              )}
+            </span>
+            <div>
+              <h2>
                 <button
                   type="button"
-                  onClick={() => {
-                    setActiveClimateSlug((prev) =>
-                      prev === climate.slug ? null : climate.slug,
-                    );
-                    setPopup(null);
-                  }}
-                  onDoubleClick={() => router.push(`/climat/${climate.slug}`)}
-                  className={`inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-sm transition-colors ${
-                    active
-                      ? "border-wine/40 bg-accent text-wine"
-                      : "border-border bg-background text-foreground hover:border-wine/30 hover:text-wine"
-                  }`}
+                  aria-pressed={selected === entry.slug}
+                  onClick={() => selectClimate(entry.slug)}
                 >
-                  <span
-                    className="h-2.5 w-2.5 shrink-0 rounded-sm border border-black/10"
-                    style={{ backgroundColor: climate.color_hex ?? "#888" }}
-                  />
-                  <span>{name}</span>
+                  {entry.title}
                 </button>
-              </li>
-            );
-          })}
-        </ul>
-        <p className="mt-2 text-[11px] leading-snug text-muted-foreground md:text-xs">
-          {mapHint}
-        </p>
-      </div>
+              </h2>
+              {entry.subtitle && <p>{entry.subtitle}</p>}
+              <Link href={`/climat/${entry.slug}`} aria-label={`${labels.explore} · ${entry.title}`}>
+                {labels.explore}<ArrowUpRight size={12} aria-hidden="true" />
+              </Link>
+            </div>
+          </li>
+        ))}
+      </ol>
     </div>
   );
 }
