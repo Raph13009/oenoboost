@@ -1,8 +1,8 @@
 import { createClient } from "@/lib/supabase/server";
-import type { RelatedAop, RelatedSoil, SoilType } from "../types";
+import type { RelatedAop, RelatedSoil, SoilDetailSections, SoilType } from "../types";
 
 const SOIL_COLUMNS =
-  "id, slug, name_fr, geological_origin_fr, regions_fr, mineral_composition_fr, wine_influence_fr, photo_url, carousel_order, is_premium, status, published_at, created_at, updated_at";
+  "id, slug, name_fr, name_en, geological_origin_fr, geological_origin_en, regions_fr, regions_en, mineral_composition_fr, mineral_composition_en, wine_influence_fr, wine_influence_en, photo_url, carousel_order, is_premium, status, published_at, created_at, updated_at";
 
 /** Logs serveur pour diagnostiquer « AOP associées » vides. `DEBUG_SOIL_AOPS=1` en prod/staging si besoin. */
 function debugRelatedAops(
@@ -18,18 +18,37 @@ function debugRelatedAops(
   console.info(line);
 }
 
-export async function getPublishedSoils() {
+type SoilListing = Pick<SoilType, "id" | "slug" | "name_fr" | "name_en" | "status" |
+  "catalog_summary_fr" | "catalog_summary_en" | "carousel_order">;
+
+export async function getSoilCatalog() {
+  const supabase = await createClient();
+  const columns = "id, slug, name_fr, name_en, status, carousel_order";
+  const list = (fields: string) => supabase
+    .from("soil_types")
+    .select(fields)
+    .is("deleted_at", null)
+    .order("carousel_order", { ascending: true, nullsFirst: false })
+    .order("name_fr")
+    .overrideTypes<SoilListing[], { merge: false }>();
+
+  let result = await list(`${columns}, catalog_summary_fr, catalog_summary_en`);
+  if (result.error?.code === "42703") result = await list(columns);
+  if (result.error) throw new Error(`Failed to fetch soils: ${result.error.message}`);
+  return result.data ?? [];
+}
+
+export async function getSoilDetailSections(soilId: string): Promise<SoilDetailSections> {
   const supabase = await createClient();
   const { data, error } = await supabase
-    .from("soil_types")
-    .select(SOIL_COLUMNS)
-    .order("carousel_order", { ascending: true, nullsFirst: false });
-
-  if (error) {
-    throw new Error(`Failed to fetch soils: ${error.message}`);
+    .from("soil_detail_sections")
+    .select("content")
+    .eq("soil_type_id", soilId)
+    .maybeSingle();
+  if (error && !["42P01", "PGRST205"].includes(error.code)) {
+    throw new Error(`Failed to fetch soil sections: ${error.message}`);
   }
-
-  return (data ?? []) as SoilType[];
+  return (data?.content ?? {}) as SoilDetailSections;
 }
 
 export async function getSoilBySlug(slug: string) {
@@ -38,6 +57,8 @@ export async function getSoilBySlug(slug: string) {
     .from("soil_types")
     .select(SOIL_COLUMNS)
     .eq("slug", slug)
+    .eq("status", "published")
+    .is("deleted_at", null)
     .maybeSingle();
 
   if (error) {
@@ -76,6 +97,8 @@ export async function getRelatedSoilsForAppellation(
     .from("soil_types")
     .select("id, slug, name_fr, is_premium")
     .in("id", soilIds)
+    .eq("status", "published")
+    .is("deleted_at", null)
     .order("carousel_order", { ascending: true, nullsFirst: false })
     .order("name_fr", { ascending: true });
 
@@ -129,6 +152,7 @@ export async function getRelatedAopsForSoil(soilId: string): Promise<RelatedAop[
     .from("aop")
     .select("id, slug, name, status, published_at, deleted_at")
     .in("id", aopIds)
+    .eq("status", "published")
     .is("deleted_at", null);
 
   const { data: aops, error: aopsError } = await aopsQuery;
@@ -152,7 +176,7 @@ export async function getRelatedAopsForSoil(soilId: string): Promise<RelatedAop[
       reason: "no_aops_after_filter",
       soilId,
       requestedAopIds: aopIds,
-      hint: "filter: deleted_at null only (draft included)",
+      hint: "filter: published and not deleted",
     });
     return [];
   }

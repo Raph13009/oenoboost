@@ -170,6 +170,8 @@ export async function loadFixtures(): Promise<QaFixtures> {
     const { data } = await supabase
       .from("soil_types")
       .select("slug")
+      .eq("status", "published")
+      .is("deleted_at", null)
       .order("carousel_order", { ascending: true })
       .limit(1);
     fixtures.soilSlug = data?.[0]?.slug ?? null;

@@ -181,6 +181,13 @@ export type SoilType = {
   id: string;
   slug: string;
   name_fr: string;
+  name_en?: string | null;
+  catalog_summary_fr?: string | null;
+  catalog_summary_en?: string | null;
+  geological_origin_en?: string | null;
+  regions_en?: string | null;
+  mineral_composition_en?: string | null;
+  wine_influence_en?: string | null;
   geological_origin_fr: string | null;
   regions_fr: string | null;
   mineral_composition_fr: string | null;
