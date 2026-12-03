@@ -19,6 +19,18 @@ export type VinificationType = {
   is_premium: boolean;
   status: string;
   published_at: string | null;
+  tagline_fr: string | null;
+  tagline_en: string | null;
+  blurb_fr: string | null;
+  blurb_en: string | null;
+  hero_title_fr: string | null;
+  hero_title_en: string | null;
+  reading_minutes: number | null;
+  level_label_fr: string | null;
+  level_label_en: string | null;
+  accent_tone: string;
+  is_coming_soon: boolean;
+  show_on_hub: boolean;
   created_at: string;
   updated_at: string;
   deleted_at: string | null;
@@ -35,6 +47,11 @@ export type VinificationStep = {
   summary_en: string | null;
   detail_fr: string | null;
   detail_en: string | null;
+  phase_key: string | null;
+  phase_label_fr: string | null;
+  phase_label_en: string | null;
+  takeaway_fr: string | null;
+  takeaway_en: string | null;
   created_at: string;
   updated_at: string;
 };
@@ -46,9 +63,9 @@ export type VinificationTypeListItem = Pick<
 
 const VINIFICATION_TYPE_LIST_COLUMNS = "id,slug,name_fr,name_en,status,updated_at";
 const VINIFICATION_TYPE_DETAIL_COLUMNS =
-  "id,slug,name_fr,name_en,illustration_url,carousel_order,is_premium,status,published_at,created_at,updated_at,deleted_at";
+  "id,slug,name_fr,name_en,illustration_url,carousel_order,is_premium,status,published_at,tagline_fr,tagline_en,blurb_fr,blurb_en,hero_title_fr,hero_title_en,reading_minutes,level_label_fr,level_label_en,accent_tone,is_coming_soon,show_on_hub,created_at,updated_at,deleted_at";
 const VINIFICATION_STEP_COLUMNS =
-  "id,vinification_type_id,step_order,icon_url,title_fr,title_en,summary_fr,summary_en,detail_fr,detail_en,created_at,updated_at";
+  "id,vinification_type_id,step_order,icon_url,title_fr,title_en,summary_fr,summary_en,detail_fr,detail_en,phase_key,phase_label_fr,phase_label_en,takeaway_fr,takeaway_en,created_at,updated_at";
 
 export async function getVinificationTypes(): Promise<VinificationTypeListItem[]> {
   const supabase = getSupabaseAdmin();
@@ -87,6 +104,18 @@ function formToRow(form: VinificationTypeForm): Record<string, unknown> {
     is_premium: !!form.is_premium,
     status: form.status || "draft",
     published_at: form.published_at || null,
+    tagline_fr: form.tagline_fr || null,
+    tagline_en: form.tagline_en || null,
+    blurb_fr: form.blurb_fr || null,
+    blurb_en: form.blurb_en || null,
+    hero_title_fr: form.hero_title_fr || null,
+    hero_title_en: form.hero_title_en || null,
+    reading_minutes: form.reading_minutes ?? null,
+    level_label_fr: form.level_label_fr || null,
+    level_label_en: form.level_label_en || null,
+    accent_tone: form.accent_tone || "neutral",
+    is_coming_soon: !!form.is_coming_soon,
+    show_on_hub: form.show_on_hub !== false,
   };
 }
 

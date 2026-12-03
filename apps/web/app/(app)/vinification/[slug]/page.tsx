@@ -1,15 +1,18 @@
 import Link from "next/link";
-import { ArrowLeft } from "lucide-react";
 import { notFound } from "next/navigation";
 import { VinificationTimeline } from "@/features/vinification/components/vinification-timeline";
 import {
   getVinificationStepsForType,
   getVinificationTypeBySlug,
 } from "@/features/vinification/queries/vinification.queries";
-import { getDictionary } from "@/lib/i18n/get-dictionary";
-import { getContent } from "@/lib/i18n/get-content";
-import { getServerLocale } from "@/lib/i18n/server";
+import {
+  formatStepCount,
+  isVinificationAvailable,
+} from "@/features/vinification/utils";
 import { getCurrentUser } from "@/lib/auth/session";
+import { getContent } from "@/lib/i18n/get-content";
+import { getDictionary } from "@/lib/i18n/get-dictionary";
+import { getServerLocale } from "@/lib/i18n/server";
 
 type Props = {
   params: Promise<{ slug: string }>;
@@ -20,7 +23,7 @@ export async function generateMetadata({ params }: Props) {
   const locale = await getServerLocale();
   const dict = await getDictionary(locale);
   const type = await getVinificationTypeBySlug(slug);
-  if (!type) {
+  if (!type || !isVinificationAvailable(type)) {
     return { title: `${dict.vinification.title} — OenoBoost` };
   }
   const name = getContent(type, "name", locale);
@@ -33,32 +36,43 @@ export default async function VinificationDetailPage({ params }: Props) {
   const dict = await getDictionary(locale);
 
   const type = await getVinificationTypeBySlug(slug);
-  if (!type) {
+  if (!type || !isVinificationAvailable(type)) {
     notFound();
   }
 
   const steps = await getVinificationStepsForType(type.id);
   const name = getContent(type, "name", locale);
+  const heroTitle =
+    getContent(type, "hero_title", locale).trim() || name;
+  const level = getContent(type, "level_label", locale);
   const user = await getCurrentUser();
   const userPlan = user?.plan === "premium" ? "premium" : "free";
+  const reading =
+    type.reading_minutes != null
+      ? locale === "fr"
+        ? `Lecture : ${type.reading_minutes} min`
+        : `Reading: ${type.reading_minutes} min`
+      : null;
+  const metaParts = [
+    formatStepCount(steps.length, locale),
+    reading,
+    level || null,
+  ].filter(Boolean);
 
   return (
-    <div className="flex flex-col gap-8 pb-12">
-      <Link
-        href="/vinification"
-        className="mt-4 inline-flex items-center gap-1 text-sm text-muted-foreground transition-colors hover:text-wine"
-      >
-        <ArrowLeft className="h-4 w-4" aria-hidden />
-        {dict.vinification.backToVinification}
+    <div className="vf-detail-top">
+      <Link href="/vinification" className="vf-back">
+        ← {dict.vinification.backToVinification}
       </Link>
+      <p className="vf-crumb">
+        {dict.vinification.title} / {name}
+      </p>
 
-      <header className="flex flex-col gap-2">
-        <h1 className="font-heading text-3xl font-semibold text-wine md:text-4xl">
-          {name}
-        </h1>
-        <p className="max-w-2xl text-[15px] leading-relaxed text-neutral-600 md:text-base">
-          {dict.vinification.intro}
-        </p>
+      <header className="vf-detail-hero">
+        <h1>{heroTitle}</h1>
+        {metaParts.length > 0 ? (
+          <p className="vf-detail-meta">{metaParts.join(" · ")}</p>
+        ) : null}
       </header>
 
       {steps.length > 0 ? (
@@ -72,12 +86,17 @@ export default async function VinificationDetailPage({ params }: Props) {
             collapse: dict.vinification.timelineCollapse,
             detailLockedTitle: dict.vinification.detailLockedTitle,
             detailLockedBody: dict.vinification.detailLockedBody,
+            takeaway: dict.vinification.takeaway,
+            exploreFrieze: dict.vinification.exploreFrieze,
+            scrollHint: dict.vinification.scrollHint,
+            stepsFooter: dict.vinification.stepsFooter.replace(
+              "{count}",
+              String(steps.length),
+            ),
           }}
         />
       ) : (
-        <p className="text-[15px] text-muted-foreground">
-          {dict.vinification.emptySteps}
-        </p>
+        <p className="vf-hub-soon">{dict.vinification.emptySteps}</p>
       )}
     </div>
   );

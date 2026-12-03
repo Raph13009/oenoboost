@@ -8,6 +8,11 @@ export type VinificationStepWriteInput = {
   summary_en: string | null;
   detail_fr: string | null;
   detail_en: string | null;
+  phase_key: string | null;
+  phase_label_fr: string | null;
+  phase_label_en: string | null;
+  takeaway_fr: string | null;
+  takeaway_en: string | null;
 };
 
 export function nextVinificationStepOrder(maxExistingOrder: number | null | undefined): number {
@@ -42,5 +47,10 @@ export function vinificationStepFormToRow(form: VinificationStepWriteInput): Rec
     summary_en: form.summary_en || null,
     detail_fr: form.detail_fr || null,
     detail_en: form.detail_en || null,
+    phase_key: form.phase_key || null,
+    phase_label_fr: form.phase_label_fr || null,
+    phase_label_en: form.phase_label_en || null,
+    takeaway_fr: form.takeaway_fr || null,
+    takeaway_en: form.takeaway_en || null,
   };
 }

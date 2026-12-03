@@ -272,6 +272,35 @@ function StepCard({
               />
             </div>
             <div>
+              <label className={labelClass}>phase_key</label>
+              <input
+                value={step.phase_key ?? ""}
+                onChange={(e) => onChange(step.id, { phase_key: e.target.value || null })}
+                className={inputClass}
+                placeholder="recolte | transformation | …"
+              />
+            </div>
+            <div>
+              <label className={labelClass}>phase_label_fr</label>
+              <input
+                value={step.phase_label_fr ?? ""}
+                onChange={(e) =>
+                  onChange(step.id, { phase_label_fr: e.target.value || null })
+                }
+                className={inputClass}
+              />
+            </div>
+            <div>
+              <label className={labelClass}>phase_label_en</label>
+              <input
+                value={step.phase_label_en ?? ""}
+                onChange={(e) =>
+                  onChange(step.id, { phase_label_en: e.target.value || null })
+                }
+                className={inputClass}
+              />
+            </div>
+            <div>
               <label className={labelClass}>summary_fr</label>
               <AutoResizeTextarea
                 value={step.summary_fr ?? ""}
@@ -307,6 +336,28 @@ function StepCard({
                 onChange={(html) => onChange(step.id, { detail_en: html || null })}
                 placeholder="Step detail…"
                 minHeightClass="min-h-[6rem]"
+              />
+            </div>
+            <div>
+              <label className={labelClass}>takeaway_fr (À retenir)</label>
+              <AutoResizeTextarea
+                value={step.takeaway_fr ?? ""}
+                onChange={(e) =>
+                  onChange(step.id, { takeaway_fr: e.target.value || null })
+                }
+                minRows={2}
+                className={textareaClass}
+              />
+            </div>
+            <div>
+              <label className={labelClass}>takeaway_en</label>
+              <AutoResizeTextarea
+                value={step.takeaway_en ?? ""}
+                onChange={(e) =>
+                  onChange(step.id, { takeaway_en: e.target.value || null })
+                }
+                minRows={2}
+                className={textareaClass}
               />
             </div>
           </div>
@@ -357,6 +408,18 @@ const emptyForm = (): VinificationType => ({
   is_premium: false,
   status: "draft",
   published_at: null,
+  tagline_fr: null,
+  tagline_en: null,
+  blurb_fr: null,
+  blurb_en: null,
+  hero_title_fr: null,
+  hero_title_en: null,
+  reading_minutes: null,
+  level_label_fr: null,
+  level_label_en: null,
+  accent_tone: "neutral",
+  is_coming_soon: false,
+  show_on_hub: true,
   created_at: "",
   updated_at: "",
   deleted_at: null,
@@ -676,6 +739,100 @@ export function VinificationTypeEditor({ vinificationType, onClose, onDeleted }:
                 className={inputClass}
               />
             </div>
+            <div>
+              <label className={labelClass}>tagline_fr</label>
+              <input
+                value={form.tagline_fr ?? ""}
+                onChange={(e) => update({ tagline_fr: e.target.value || null })}
+                className={inputClass}
+              />
+            </div>
+            <div>
+              <label className={labelClass}>tagline_en</label>
+              <input
+                value={form.tagline_en ?? ""}
+                onChange={(e) => update({ tagline_en: e.target.value || null })}
+                className={inputClass}
+              />
+            </div>
+            <div>
+              <label className={labelClass}>blurb_fr</label>
+              <AutoResizeTextarea
+                value={form.blurb_fr ?? ""}
+                onChange={(e) => update({ blurb_fr: e.target.value || null })}
+                minRows={2}
+                className="min-h-[4rem] w-full resize-none rounded border border-slate-200 bg-white px-2 py-1.5 text-sm text-slate-900 focus:border-slate-300 focus:outline-none focus:ring-1 focus:ring-slate-200"
+              />
+            </div>
+            <div>
+              <label className={labelClass}>blurb_en</label>
+              <AutoResizeTextarea
+                value={form.blurb_en ?? ""}
+                onChange={(e) => update({ blurb_en: e.target.value || null })}
+                minRows={2}
+                className="min-h-[4rem] w-full resize-none rounded border border-slate-200 bg-white px-2 py-1.5 text-sm text-slate-900 focus:border-slate-300 focus:outline-none focus:ring-1 focus:ring-slate-200"
+              />
+            </div>
+            <div>
+              <label className={labelClass}>hero_title_fr</label>
+              <input
+                value={form.hero_title_fr ?? ""}
+                onChange={(e) => update({ hero_title_fr: e.target.value || null })}
+                className={inputClass}
+              />
+            </div>
+            <div>
+              <label className={labelClass}>hero_title_en</label>
+              <input
+                value={form.hero_title_en ?? ""}
+                onChange={(e) => update({ hero_title_en: e.target.value || null })}
+                className={inputClass}
+              />
+            </div>
+            <div>
+              <label className={labelClass}>level_label_fr</label>
+              <input
+                value={form.level_label_fr ?? ""}
+                onChange={(e) => update({ level_label_fr: e.target.value || null })}
+                className={inputClass}
+              />
+            </div>
+            <div>
+              <label className={labelClass}>level_label_en</label>
+              <input
+                value={form.level_label_en ?? ""}
+                onChange={(e) => update({ level_label_en: e.target.value || null })}
+                className={inputClass}
+              />
+            </div>
+            <div>
+              <label className={labelClass}>reading_minutes</label>
+              <input
+                type="number"
+                value={form.reading_minutes ?? ""}
+                onChange={(e) =>
+                  update({
+                    reading_minutes:
+                      e.target.value === "" ? null : Number(e.target.value),
+                  })
+                }
+                className={inputClass}
+              />
+            </div>
+            <div>
+              <label className={labelClass}>accent_tone</label>
+              <select
+                value={form.accent_tone || "neutral"}
+                onChange={(e) => update({ accent_tone: e.target.value })}
+                className={inputClass}
+              >
+                <option value="rouge">rouge</option>
+                <option value="blanc">blanc</option>
+                <option value="rose">rose</option>
+                <option value="champagne">champagne</option>
+                <option value="neutral">neutral</option>
+              </select>
+            </div>
           </div>
         </CollapsibleCard>
 
@@ -790,6 +947,24 @@ export function VinificationTypeEditor({ vinificationType, onClose, onDeleted }:
                 className="h-4 w-4 rounded border-slate-300"
               />
               <span>is_premium</span>
+            </label>
+            <label className="flex items-center gap-2 text-sm text-slate-800">
+              <input
+                type="checkbox"
+                checked={!!form.is_coming_soon}
+                onChange={(e) => update({ is_coming_soon: e.target.checked })}
+                className="h-4 w-4 rounded border-slate-300"
+              />
+              <span>is_coming_soon</span>
+            </label>
+            <label className="flex items-center gap-2 text-sm text-slate-800">
+              <input
+                type="checkbox"
+                checked={form.show_on_hub !== false}
+                onChange={(e) => update({ show_on_hub: e.target.checked })}
+                className="h-4 w-4 rounded border-slate-300"
+              />
+              <span>show_on_hub</span>
             </label>
             <div>
               <label className={labelClass}>Statut</label>

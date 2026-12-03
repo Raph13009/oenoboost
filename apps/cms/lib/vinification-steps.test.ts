@@ -43,9 +43,16 @@ describe("vinificationStepFormToRow", () => {
       summary_en: null,
       detail_fr: null,
       detail_en: null,
+      phase_key: "recolte",
+      phase_label_fr: "Récolte",
+      phase_label_en: null,
+      takeaway_fr: "La qualité commence à la vigne.",
+      takeaway_en: null,
     });
 
     assert.equal(row.title_fr, "Vendange");
     assert.equal(row.title_en, "");
+    assert.equal(row.phase_key, "recolte");
+    assert.equal(row.takeaway_fr, "La qualité commence à la vigne.");
   });
 });

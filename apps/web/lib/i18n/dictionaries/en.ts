@@ -143,9 +143,24 @@ const en: Dictionary = {
     carouselNextAria: "Show next winemaking methods",
     title: "Winemaking",
     intro: "Understand the main approaches to winemaking",
+    hubEyebrow: "From vine to glass",
+    hubTitle: "Explore the steps and techniques that shape wine.",
+    hubIntro:
+      "Red, white, rosé or champagne: discover the gestures and choices that give each wine its identity.",
+    hubKicker: "Winemaking",
+    discoverSteps: "Discover the steps",
+    comingSoon: "Coming soon",
+    stepsToExplore: "to explore",
+    processTitle: "Understand wine, one gesture at a time.",
+    process1Title: "Choose a winemaking path",
+    process1Body: "Each style has its own journey.",
+    process2Title: "Follow the sequence of steps",
+    process2Body: "A frieze to explore at your own pace.",
+    process3Title: "Remember the essentials",
+    process3Body: "The role of each gesture, simply.",
     cardPlaceholder:
       "Explore the steps and methods behind this approach.",
-    backToVinification: "Back to winemaking",
+    backToVinification: "All winemaking paths",
     detailIntro:
       "Detailed content coming soon: steps, techniques, and key takeaways.",
     timelineExpand: "Show step details",
@@ -154,6 +169,10 @@ const en: Dictionary = {
     detailLockedTitle: "Detailed explanation locked",
     detailLockedBody:
       "Upgrade to Premium to read the full explanation for this step.",
+    takeaway: "Key takeaway",
+    exploreFrieze: "Explore the frieze",
+    scrollHint: "Scroll to follow the steps, from grape to bottle.",
+    stepsFooter: "{count} steps / from grape to bottle",
   },
   dictionnaire: {
     pageTitle: "Wine dictionary",

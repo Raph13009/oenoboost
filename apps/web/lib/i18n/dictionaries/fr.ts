@@ -141,9 +141,24 @@ const fr = {
     carouselNextAria: "Voir les méthodes suivantes",
     title: "Vinification",
     intro: "Comprendre les grandes méthodes de vinification",
+    hubEyebrow: "De la vigne au verre",
+    hubTitle: "Explorez les étapes et les techniques qui façonnent le vin.",
+    hubIntro:
+      "Rouge, blanc, rosé ou champagne : découvrez les gestes et les choix qui donnent à chaque vin son identité.",
+    hubKicker: "Vinification",
+    discoverSteps: "Découvrir les étapes",
+    comingSoon: "À découvrir prochainement",
+    stepsToExplore: "à explorer",
+    processTitle: "Comprendre le vin, un geste à la fois.",
+    process1Title: "Choisissez une vinification",
+    process1Body: "Chaque style a son propre parcours.",
+    process2Title: "Suivez le fil des étapes",
+    process2Body: "Une frise à explorer à votre rythme.",
+    process3Title: "Retenez l’essentiel",
+    process3Body: "Le rôle de chaque geste, simplement.",
     cardPlaceholder:
       "Découvrez les étapes et les méthodes de cette approche.",
-    backToVinification: "Retour à la vinification",
+    backToVinification: "Toutes les vinifications",
     detailIntro:
       "Contenu détaillé à venir : étapes, techniques et repères clés.",
     timelineExpand: "Afficher le détail de l’étape",
@@ -152,6 +167,11 @@ const fr = {
     detailLockedTitle: "Explication détaillée réservée",
     detailLockedBody:
       "Passez à Premium pour lire l’analyse complète de cette étape.",
+    takeaway: "À retenir",
+    exploreFrieze: "Explorer la frise",
+    scrollHint:
+      "Faites défiler la page pour suivre les étapes, du raisin à la bouteille.",
+    stepsFooter: "{count} étapes / du raisin à la bouteille",
   },
   dictionnaire: {
     pageTitle: "Dictionnaire du vin",

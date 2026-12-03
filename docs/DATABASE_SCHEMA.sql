@@ -425,3 +425,60 @@ GRANT SELECT, INSERT, UPDATE, DELETE ON public.soil_detail_sections TO service_r
 
 COMMENT ON TABLE public.soil_detail_sections IS
   'Bilingual soil editorial copy with independently ordered minerals and wine effects. Missing collections use legacy descriptions; an empty array hides the collection.';
+
+-- ---------------------------------------------------------------------------
+-- Vinification (issue #49 fiche fields)
+-- Live tables also include legacy columns documented via migrations.
+-- ---------------------------------------------------------------------------
+
+CREATE TABLE IF NOT EXISTS public.vinification_types (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  slug text NOT NULL,
+  name_fr text NOT NULL,
+  name_en text,
+  illustration_url text,
+  carousel_order integer,
+  is_premium boolean NOT NULL DEFAULT true,
+  status text NOT NULL DEFAULT 'draft',
+  published_at timestamptz,
+  tagline_fr text,
+  tagline_en text,
+  blurb_fr text,
+  blurb_en text,
+  hero_title_fr text,
+  hero_title_en text,
+  reading_minutes integer,
+  level_label_fr text,
+  level_label_en text,
+  accent_tone text NOT NULL DEFAULT 'neutral',
+  is_coming_soon boolean NOT NULL DEFAULT false,
+  show_on_hub boolean NOT NULL DEFAULT true,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now(),
+  deleted_at timestamptz
+);
+
+CREATE TABLE IF NOT EXISTS public.vinification_steps (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  vinification_type_id uuid NOT NULL REFERENCES public.vinification_types(id),
+  step_order integer NOT NULL,
+  icon_url text,
+  title_fr text NOT NULL,
+  title_en text,
+  summary_fr text,
+  summary_en text,
+  detail_fr text,
+  detail_en text,
+  phase_key text,
+  phase_label_fr text,
+  phase_label_en text,
+  takeaway_fr text,
+  takeaway_en text,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now()
+);
+
+COMMENT ON TABLE public.vinification_types IS
+  'Winemaking method cards for the public hub and detail pages.';
+COMMENT ON TABLE public.vinification_steps IS
+  'Ordered steps for a vinification type, with optional phase tabs and takeaways.';
