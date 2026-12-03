@@ -1,6 +1,8 @@
 "use server";
 
 import { getSupabaseAdmin } from "@/lib/supabase";
+import { getAdminUser } from "@/lib/auth";
+import { climateProfileCopySchema, type ClimateProfileCopy } from "@/lib/climate-profile-copy";
 import { revalidatePath } from "next/cache";
 
 export type ClimateType = {
@@ -285,6 +287,30 @@ export async function setClimateGrapeLinks(
   const { error } = await supabase.from("climate_grape_link").insert(
     grapeIds.map((grape_id) => ({ climate_id: climateId, grape_id })),
   );
+  if (error) return { error: error.message };
+  revalidatePath("/admin/climate-types");
+  return {};
+}
+
+
+export async function getClimateProfileCopy(id: string): Promise<{ copy?: ClimateProfileCopy; error?: string }> {
+  if (!(await getAdminUser())) return { error: "Session administrateur requise." };
+  const { data, error } = await getSupabaseAdmin()
+    .from("climate_profile_copy")
+    .select("content")
+    .eq("climate_id", id)
+    .maybeSingle();
+  if (error) return { error: error.message };
+  return { copy: (data?.content ?? {}) as ClimateProfileCopy };
+}
+
+export async function saveClimateProfileCopy(id: string, copy: ClimateProfileCopy): Promise<{ error?: string }> {
+  if (!(await getAdminUser())) return { error: "Session administrateur requise." };
+  const result = climateProfileCopySchema.safeParse(copy);
+  if (!result.success) return { error: "Les titres, résumés ou notes dépassent la longueur autorisée." };
+  const { error } = await getSupabaseAdmin()
+    .from("climate_profile_copy")
+    .upsert({ climate_id: id, content: result.data });
   if (error) return { error: error.message };
   revalidatePath("/admin/climate-types");
   return {};

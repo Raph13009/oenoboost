@@ -1,6 +1,7 @@
 import { createClient } from "@/lib/supabase/server";
 import type {
   ClimateMapFeatureCollection,
+  ClimateProfileCopy,
   ClimateType,
   RelatedClimateGrape,
   RelatedClimateRegion,
@@ -134,4 +135,32 @@ export async function getRelatedGrapesForClimate(
   }
 
   return (data ?? []) as RelatedClimateGrape[];
+}
+
+export async function getClimateProfileCopy(id: string): Promise<ClimateProfileCopy> {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("climate_profile_copy")
+    .select("content")
+    .eq("climate_id", id)
+    .maybeSingle();
+  if (error && !["42P01", "PGRST205"].includes(error.code)) {
+    throw new Error(`Failed to fetch climate profile copy: ${error.message}`);
+  }
+  return (data?.content ?? {}) as ClimateProfileCopy;
+}
+
+export async function getClimateProfilePosition(id: string) {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("climate_types")
+    .select("id")
+    .is("deleted_at", null)
+    .eq("status", "published")
+    .order("carousel_order", { ascending: true, nullsFirst: false })
+    .order("name_fr");
+  if (error) throw new Error(`Failed to get climate position: ${error.message}`);
+  const published = data ?? [];
+  const position = published.findIndex((climate) => climate.id === id) + 1;
+  return position ? { position, total: published.length } : null;
 }

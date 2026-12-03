@@ -1,0 +1,233 @@
+.climate-profile-shell {
+  --grape-footer: #f3f2df;
+  --grape-green: #e7ecd5;
+}
+
+.climate-profile-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 14px;
+  margin-block: 16px 34px;
+}
+
+.climate-profile-heading h1 {
+  margin-block: 14px 18px;
+  font-size: clamp(43px, 4vw, 58px);
+}
+
+.climate-profile-heading h1:last-child {
+  margin-bottom: 0;
+}
+
+.climate-profile-subtitle {
+  color: var(--grape-muted);
+  font-size: 18px;
+}
+
+.climate-profile-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.climate-profile h2 {
+  margin-block: 0 23px;
+  font-size: clamp(29px, 2.6vw, 37px);
+}
+
+.climate-profile h3 {
+  font-size: 30px;
+}
+
+.climate-profile-card {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  border: 1px solid var(--grape-stroke);
+  border-radius: 12px;
+  background: var(--grape-card);
+  padding: 27px;
+}
+
+.climate-profile-card > .cepages-kicker + h2,
+.climate-profile-locked > .cepages-kicker + h2 {
+  margin-top: 15px;
+}
+
+.climate-definition {
+  max-width: 840px;
+  min-height: 212px;
+  font-size: 17px;
+  line-height: 1.48;
+}
+
+.climate-definition h2,
+.climate-regions-and-impact h2 {
+  margin-bottom: 16px;
+  font-size: clamp(28px, 2.7vw, 34px);
+}
+
+.climate-characteristics,
+.climate-profile-grapes,
+.climate-regions-and-impact {
+  margin-top: 36px;
+}
+
+.climate-characteristics ul,
+.climate-profile-grapes ul,
+.climate-regions-and-impact {
+  display: grid;
+  gap: 24px;
+}
+
+.climate-characteristics ul {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.climate-characteristics li {
+  min-height: 254px;
+  padding: 23px;
+}
+
+.climate-characteristics li[data-risks="true"] {
+  background: var(--grape-pink);
+}
+
+.climate-characteristics h3 {
+  margin-block: 15px;
+}
+
+.climate-metric-text {
+  margin-top: 14px;
+  color: var(--grape-muted);
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+.climate-profile-note {
+  color: var(--grape-muted);
+  font-size: 13px;
+  white-space: pre-line;
+}
+
+.climate-characteristics > .climate-profile-note {
+  margin-top: 22px;
+}
+
+.climate-regions-and-impact,
+.climate-profile-grapes ul {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.climate-regions-and-impact > section {
+  min-height: 246px;
+  padding: 27px;
+}
+
+.climate-regions-and-impact .climate-profile-note {
+  margin-top: 20px;
+}
+
+.climate-vine-impact {
+  background: var(--grape-green);
+  border-color: transparent;
+}
+
+.climate-vine-impact .cepages-kicker {
+  color: #43563c;
+}
+
+.climate-profile-regions {
+  font: 20px/1.1 var(--grape-serif);
+}
+
+.climate-profile-regions a:hover,
+.climate-profile-footer a:hover {
+  text-decoration: underline;
+}
+
+.climate-profile-grapes li {
+  min-height: 172px;
+  padding: 0;
+}
+
+.climate-profile-grapes li a {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  height: 100%;
+  padding: 23px;
+}
+
+.climate-profile-grapes h3,
+.climate-grape-link {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.climate-profile-grapes .cepages-wine,
+.climate-grape-link {
+  font-size: 13px;
+  color: var(--grape-wine);
+}
+
+.climate-grape-link {
+  gap: 6px;
+  margin-top: auto;
+}
+
+.climate-profile-footer {
+  display: grid;
+  justify-items: start;
+  gap: 14px;
+  margin-top: 36px;
+}
+
+.climate-profile-footer a {
+  color: var(--grape-wine);
+  font-size: 13px;
+}
+
+.climate-profile-locked {
+  border-radius: 12px;
+  padding: 28px;
+  background: var(--grape-wine);
+  color: var(--grape-paper);
+}
+
+.climate-profile-locked > .cepages-kicker {
+  color: inherit;
+}
+
+@media (max-width: 950px) {
+  .climate-characteristics ul {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 550px) {
+  .climate-characteristics ul,
+  .climate-regions-and-impact,
+  .climate-profile-grapes ul {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 15px;
+  }
+
+  .climate-characteristics li,
+  .climate-regions-and-impact > section,
+  .climate-profile-grapes li,
+  .climate-definition {
+    min-height: 0;
+  }
+
+  .climate-profile-card,
+  .climate-regions-and-impact > section,
+  .climate-profile-grapes li a {
+    padding: 20px;
+  }
+
+  .climate-profile-grapes li {
+    padding: 0;
+  }
+}

@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { ChevronDown } from "lucide-react";
+import { ClimateProfileCopyEditor } from "./ClimateProfileCopyEditor";
 import { ConfirmDialog } from "@/components/admin/ConfirmDialog";
 import {
   createClimateType,
@@ -492,6 +493,14 @@ export function ClimateTypeEditor({
             )}
           </div>
         </CollapsibleCard>
+
+        {climateType && (
+          <ClimateProfileCopyEditor
+            key={climateType.id}
+            id={climateType.id}
+            grapes={allGrapes.filter((grape) => selectedGrapeIds.includes(grape.id))}
+          />
+        )}
 
         <CollapsibleCard
           title="Régions & cépages"

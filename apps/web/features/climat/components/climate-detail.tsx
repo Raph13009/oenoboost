@@ -1,14 +1,16 @@
 import Link from "next/link";
+import { ArrowRight } from "lucide-react";
+import { RichText } from "@/components/shared/rich-text";
+import { GrapePremiumButton } from "@/features/cepages/components/grape-premium-button";
 import type { Locale } from "@/lib/i18n/config";
 import { getContent } from "@/lib/i18n/get-content";
-import { PremiumGate } from "@/components/shared/premium-gate";
 import type {
+  ClimateProfileCopy,
   ClimateType,
   RelatedClimateGrape,
   RelatedClimateRegion,
 } from "../types";
-import type { ClimateFavoriteLabels } from "./climate-favorite-button";
-import { ClimateFavoriteButton } from "./climate-favorite-button";
+import { ClimateFavoriteButton, type ClimateFavoriteLabels } from "./climate-favorite-button";
 
 type ClimateDetailProps = {
   locale: Locale;
@@ -24,7 +26,11 @@ type ClimateDetailProps = {
     isLoggedIn: boolean;
   };
   favoriteLabels: ClimateFavoriteLabels;
-  userPlan: "free" | "premium";
+  locked: boolean;
+  copy: ClimateProfileCopy;
+  position: { position: number; total: number } | null;
+  backHref: string;
+  backLabel: string;
   labels: {
     definition: string;
     characteristics: string;
@@ -40,23 +46,6 @@ type ClimateDetailProps = {
   };
 };
 
-function DetailSection({
-  title,
-  children,
-}: {
-  title: string;
-  children: React.ReactNode;
-}) {
-  return (
-    <section className="rounded-xl border border-border bg-card p-4 md:p-5">
-      <h2 className="font-heading text-xl font-semibold">{title}</h2>
-      <div className="mt-3 whitespace-pre-line leading-relaxed text-foreground/85">
-        {children}
-      </div>
-    </section>
-  );
-}
-
 export function ClimateDetail({
   locale,
   climate,
@@ -66,144 +55,143 @@ export function ClimateDetail({
   emptyGrapesLabel,
   favorite,
   favoriteLabels,
-  userPlan,
+  locked,
+  copy,
+  position,
+  backHref,
+  backLabel,
   labels,
 }: ClimateDetailProps) {
+  const fr = locale === "fr";
   const name = getContent(climate, "name", locale);
+  const title = fr && !/^climat\b/i.test(name)
+    ? `Climat ${name[0]?.toLocaleLowerCase(locale) ?? ""}${name.slice(1)}`
+    : name;
+  const text = { ...copy.fr, ...(!fr && copy.en) };
   const definition = getContent(climate, "definition", locale);
   const characteristics = getContent(climate, "characteristics", locale);
-  const temperatureAmplitude = getContent(
-    climate,
-    "temperature_amplitude",
-    locale,
-  );
-  const rainfall = getContent(climate, "rainfall", locale);
-  const sunshine = getContent(climate, "sunshine", locale);
-  const frostHailRisk = getContent(climate, "frost_hail_risk", locale);
-  const vineWineImpact = getContent(climate, "vine_wine_impact", locale);
-
-  const body = (
-    <div className="flex flex-col gap-4 md:gap-5">
-      {definition ? (
-        <DetailSection title={labels.definition}>{definition}</DetailSection>
-      ) : null}
-      {characteristics ? (
-        <DetailSection title={labels.characteristics}>
-          {characteristics}
-        </DetailSection>
-      ) : null}
-      {temperatureAmplitude ? (
-        <DetailSection title={labels.temperatureAmplitude}>
-          {temperatureAmplitude}
-        </DetailSection>
-      ) : null}
-      {rainfall ? (
-        <DetailSection title={labels.rainfall}>{rainfall}</DetailSection>
-      ) : null}
-      {sunshine ? (
-        <DetailSection title={labels.sunshine}>{sunshine}</DetailSection>
-      ) : null}
-      {frostHailRisk ? (
-        <DetailSection title={labels.frostHailRisk}>
-          {frostHailRisk}
-        </DetailSection>
-      ) : null}
-      {vineWineImpact ? (
-        <DetailSection title={labels.vineWineImpact}>
-          {vineWineImpact}
-        </DetailSection>
-      ) : null}
-
-      <section className="rounded-xl border border-border bg-card p-4 md:p-5">
-        <h2 className="font-heading text-xl font-semibold">
-          {labels.relatedRegions}
-        </h2>
-        <div className="mt-3 flex flex-wrap gap-2">
-          {relatedRegions.length === 0 ? (
-            <p className="text-sm text-muted-foreground">{emptyRegionsLabel}</p>
-          ) : (
-            relatedRegions.map((region) => {
-              const regionName =
-                locale === "en" ? region.name_en : region.name_fr;
-              return (
-                <Link
-                  key={region.id}
-                  href={`/vignoble?region=${encodeURIComponent(region.slug)}`}
-                  className="inline-flex items-center gap-1.5 rounded-full border border-border bg-background px-3 py-1.5 text-sm text-foreground transition-colors hover:border-wine/30 hover:text-wine"
-                >
-                  {regionName}
-                  {region.is_primary ? (
-                    <span className="text-[10px] uppercase tracking-wide text-muted-foreground">
-                      {labels.primaryBadge}
-                    </span>
-                  ) : null}
-                </Link>
-              );
-            })
-          )}
-        </div>
-      </section>
-
-      <section className="rounded-xl border border-border bg-card p-4 md:p-5">
-        <h2 className="font-heading text-xl font-semibold">
-          {labels.relatedGrapes}
-        </h2>
-        <div className="mt-3 flex flex-wrap gap-2">
-          {relatedGrapes.length === 0 ? (
-            <p className="text-sm text-muted-foreground">{emptyGrapesLabel}</p>
-          ) : (
-            relatedGrapes.map((grape) => {
-              const grapeName =
-                locale === "en" ? grape.name_en : grape.name_fr;
-              return (
-                <Link
-                  key={grape.id}
-                  href={`/cepages/${grape.slug}`}
-                  className="inline-flex rounded-full border border-border bg-background px-3 py-1.5 text-sm text-foreground transition-colors hover:border-wine/30 hover:text-wine"
-                >
-                  {grapeName}
-                </Link>
-              );
-            })
-          )}
-        </div>
-      </section>
-    </div>
-  );
+  const impact = getContent(climate, "vine_wine_impact", locale);
+  const counter = position && [position.position, position.total]
+    .map((number) => String(number).padStart(2, "0")).join(" / ");
+  const metrics = [
+    { field: "temperature_amplitude", label: labels.temperatureAmplitude, title: text.temperatureTitle },
+    { field: "rainfall", label: labels.rainfall, title: text.rainfallTitle },
+    { field: "sunshine", label: labels.sunshine, title: text.sunshineTitle },
+    { field: "frost_hail_risk", label: labels.frostHailRisk, title: text.riskTitle },
+  ].map((metric, index) => ({ ...metric, index, value: getContent(climate, metric.field, locale) }))
+    .filter(({ title: metricTitle, value }) => metricTitle || value);
 
   return (
-    <div className="flex flex-col gap-6 md:gap-8">
-      <div className="overflow-hidden rounded-2xl border border-border bg-card">
-        <div
-          className="h-24 w-full md:h-32"
-          style={{
-            background: `linear-gradient(135deg, ${climate.color_hex ?? "#888"}dd, ${climate.color_hex ?? "#888"}66)`,
-          }}
-        />
-        <div className="flex flex-wrap items-start justify-between gap-3 px-4 py-5 md:px-6 md:py-6">
-          <div className="flex min-w-0 flex-wrap items-center gap-3">
-            <h1 className="font-heading text-3xl font-semibold text-wine md:text-4xl">
-              {name}
-            </h1>
-            {climate.is_premium ? (
-              <span className="rounded-full border border-border px-2.5 py-1 text-xs text-muted-foreground">
-                {labels.premiumBadge}
-              </span>
-            ) : null}
-          </div>
-          <ClimateFavoriteButton
-            climateId={favorite.climateId}
-            climateSlug={favorite.climateSlug}
-            initialFavorited={favorite.initialFavorited}
-            isLoggedIn={favorite.isLoggedIn}
-            labels={favoriteLabels}
-          />
+    <article className="climate-profile">
+      <header className="climate-profile-heading">
+        <div>
+          <p className="cepages-kicker">{fr ? "Climat" : "Climate"} {counter}</p>
+          <h1>{title}</h1>
+          {text.subtitle && <p className="climate-profile-subtitle">{text.subtitle}</p>}
         </div>
-      </div>
+        <div className="climate-profile-actions">
+          {climate.is_premium && <span className="cepages-kicker">{labels.premiumBadge}</span>}
+          <ClimateFavoriteButton {...favorite} labels={favoriteLabels} />
+        </div>
+      </header>
 
-      <PremiumGate isPremium={climate.is_premium} userPlan={userPlan}>
-        {body}
-      </PremiumGate>
-    </div>
+      {locked ? (
+        <section className="climate-profile-locked">
+          <p className="cepages-kicker">OenoBoost Premium</p>
+          <h2>{fr ? "Découvrez ce climat en détail" : "Explore this climate in depth"}</h2>
+          <GrapePremiumButton className="cepages-upsell-button">
+            {fr ? "Débloquer la fiche complète" : "Unlock the full profile"}
+            <ArrowRight size={16} aria-hidden="true" />
+          </GrapePremiumButton>
+        </section>
+      ) : (
+        <>
+          {definition && (
+            <section className="climate-profile-card climate-definition">
+              <p className="cepages-kicker">{labels.definition}</p>
+              <h2>{text.definitionTitle || (fr ? "Comprendre ce climat" : "Understanding this climate")}</h2>
+              <RichText value={definition} />
+            </section>
+          )}
+
+          {(metrics.length > 0 || text.metricsNote || characteristics) && (
+            <section className="climate-characteristics">
+              <h2>{text.characteristicsTitle || (fr ? "Ses caractéristiques" : "Its characteristics")}</h2>
+              {metrics.length > 0 && (
+                <ul>
+                  {metrics.map((metric) => (
+                    <li key={metric.field} className="climate-profile-card" data-risks={metric.field === "frost_hail_risk"}>
+                      <p className="cepages-kicker">0{metric.index + 1} / {metric.label}</p>
+                      {metric.title && <h3>{metric.title}</h3>}
+                      {metric.value && <RichText value={metric.value} className="climate-metric-text" />}
+                    </li>
+                  ))}
+                </ul>
+              )}
+              {(text.metricsNote || characteristics) && (
+                <p className="climate-profile-note">{text.metricsNote || characteristics}</p>
+              )}
+            </section>
+          )}
+
+          <div className="climate-regions-and-impact">
+            {impact && (
+              <section className="climate-profile-card climate-vine-impact">
+                <p className="cepages-kicker">{fr ? "À la vigne" : "In the vineyard"}</p>
+                <h2>{text.vineTitle || (fr ? "L’impact sur la vigne" : "Impact on the vine")}</h2>
+                <RichText value={impact} />
+              </section>
+            )}
+            <section className="climate-profile-card">
+              <p className="cepages-kicker">{fr ? "Dans les vignobles" : "In the vineyards"}</p>
+              <h2>{text.regionsTitle || (fr ? "Les régions viticoles concernées" : "Related wine regions")}</h2>
+              {relatedRegions.length ? (
+                <ul className="climate-profile-regions">
+                  {relatedRegions.map((region) => (
+                    <li key={region.id}>
+                      <Link href={`/vignoble?region=${encodeURIComponent(region.slug)}`}>
+                        {getContent(region, "name", locale)}
+                        {region.is_primary && <span className="sr-only"> {labels.primaryBadge}</span>}
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              ) : <p className="climate-profile-note">{emptyRegionsLabel}</p>}
+              {text.regionsNote && <p className="climate-profile-note">{text.regionsNote}</p>}
+            </section>
+          </div>
+
+          <section className="climate-profile-grapes">
+            <h2>{text.grapesTitle || (fr ? "Les cépages adaptés" : "Suitable grape varieties")}</h2>
+            {relatedGrapes.length ? (
+              <ul>
+                {relatedGrapes.map((grape) => {
+                  const grapeCopy = { ...copy.fr?.grapes?.[grape.id], ...(!fr && copy.en?.grapes?.[grape.id]) };
+                  return (
+                    <li key={grape.id} className="climate-profile-card">
+                      <Link href={`/cepages/${encodeURIComponent(grape.slug)}`}>
+                        <h3>{getContent(grape, "name", locale)} <ArrowRight size={19} aria-hidden="true" /></h3>
+                        {grapeCopy.subtitle && <p className="cepages-wine">{grapeCopy.subtitle}</p>}
+                        {grapeCopy.description && <p className="climate-profile-note">{grapeCopy.description}</p>}
+                        <span className="climate-grape-link">
+                          {fr ? "Découvrir la fiche cépage" : "Discover the grape"} <ArrowRight size={13} aria-hidden="true" />
+                        </span>
+                      </Link>
+                    </li>
+                  );
+                })}
+              </ul>
+            ) : <p className="climate-profile-note">{emptyGrapesLabel}</p>}
+          </section>
+        </>
+      )}
+
+      <footer className="climate-profile-footer">
+        {text.footerNote && <p className="climate-profile-note">{text.footerNote}</p>}
+        <Link href={backHref}>
+          ← {backHref === "/climat" ? (fr ? "Revenir à la carte des climats" : "Back to the climate map") : backLabel}
+        </Link>
+      </footer>
+    </article>
   );
 }
