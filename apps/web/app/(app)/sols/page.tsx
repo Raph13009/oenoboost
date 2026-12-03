@@ -26,7 +26,9 @@ export default async function SoilsPage() {
         <ul className="soil-library-grid">
           {soils.map((soil, index) => {
             const published = soil.status === "published";
-            const summary = getContent(soil, "catalog_summary", locale);
+            const summary = published
+              ? getContent(soil, "catalog_summary", locale)
+              : null;
             const card = (
               <>
                 <p className="cepages-kicker">{String(index + 1).padStart(2, "0")} / {fr ? "Type de sol" : "Soil type"}</p>

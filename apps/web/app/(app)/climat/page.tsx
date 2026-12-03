@@ -1,7 +1,7 @@
 import { EncyclopediaShell } from "@/components/shared/encyclopedia-shell";
 import { CLIMATE_CATALOG_KEY, getClimateCatalog } from "@/features/climat/catalog";
 import { ClimateMap } from "@/features/climat/components/climate-map";
-import { getClimateMapGeojson, getPublishedClimates } from "@/features/climat/queries/climat.queries";
+import { getClimateCatalogItems, getClimateMapGeojson } from "@/features/climat/queries/climat.queries";
 import { getAtlasCopy } from "@/features/vignoble/queries/atlas-copy.queries";
 import { getDictionary } from "@/lib/i18n/get-dictionary";
 import { getServerLocale } from "@/lib/i18n/server";
@@ -14,7 +14,7 @@ export const metadata = {
 export default async function ClimatPage() {
   const locale = await getServerLocale();
   const [climates, copy, geojson] = await Promise.all([
-    getPublishedClimates(),
+    getClimateCatalogItems(),
     getAtlasCopy(CLIMATE_CATALOG_KEY),
     getClimateMapGeojson(),
   ]);

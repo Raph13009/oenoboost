@@ -1,4 +1,5 @@
 import { createClient } from "@/lib/supabase/server";
+import { isPublishedStatus } from "@/lib/content-availability";
 import type { EmblematicAop, Grape, RelatedGrape } from "../types";
 import { expandRelatedGrapeLinks } from "../lib/related-grape-links";
 
@@ -7,7 +8,7 @@ const GRAPE_COLUMNS =
 
 type GrapeCatalogRow = Pick<Grape,
   "id" | "slug" | "name_fr" | "name_en" | "production_regions_fr" |
-  "production_regions_en" | "is_premium" | "profile_copy_fr" | "profile_copy_en"
+  "production_regions_en" | "is_premium" | "profile_copy_fr" | "profile_copy_en" | "status"
 >;
 
 export async function getGrapeExamples(locale: "fr" | "en") {
@@ -33,20 +34,25 @@ export async function getGrapeExamples(locale: "fr" | "en") {
 export async function getGrapes(type?: "red" | "white") {
   const supabase = await createClient();
 
-  function list(columns: string) {
+  function list(columns: string, table: "grapes_catalog_public" | "grapes_editorial" = "grapes_catalog_public") {
     const query = supabase
-      .from("grapes_editorial")
+      .from(table)
       .select(columns)
-      .is("deleted_at", null)
       .order("name_fr", { ascending: true });
     return (type ? query.eq("type", type) : query)
       .overrideTypes<GrapeCatalogRow[], { merge: false }>();
   }
 
-  const columns = "id, slug, name_fr, name_en, production_regions_fr, production_regions_en, is_premium";
-  const result = await list(`${columns}, profile_copy_fr, profile_copy_en`);
+  const columns = "id, slug, name_fr, name_en, production_regions_fr, production_regions_en, is_premium, status";
+  let result = await list(`${columns}, profile_copy_fr, profile_copy_en`);
+  if (result.error?.code === "42P01" || result.error?.code === "42703") {
+    result = await list(columns.replace(", status", ""), "grapes_editorial");
+  }
   if (result.error) throw new Error(`Failed to fetch grapes: ${result.error.message}`);
-  return result.data ?? [];
+  return (result.data ?? []).map((row) => ({
+    ...row,
+    status: ("status" in row ? row.status : "published") as string | null,
+  }));
 }
 
 export async function getGrapeBySlug(slug: string) {
@@ -61,7 +67,9 @@ export async function getGrapeBySlug(slug: string) {
 
   const result = await lookup(`${GRAPE_COLUMNS}, profile_copy_fr, profile_copy_en, can_read_full`);
   if (result.error) throw new Error(`Failed to fetch grape: ${result.error.message}`);
-  return result.data as (Grape & { can_read_full: boolean }) | null;
+  const grape = result.data as (Grape & { can_read_full: boolean }) | null;
+  if (!grape || !isPublishedStatus(grape)) return null;
+  return grape;
 }
 
 /** Total grapes (same filters as list queries). */

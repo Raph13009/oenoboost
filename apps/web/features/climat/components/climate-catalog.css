@@ -125,6 +125,17 @@
   background: var(--grape-pink);
 }
 
+.climate-catalog-card[data-available="false"] {
+  background: #f3f1ea;
+  color: #7a746a;
+}
+
+.climate-catalog-soon {
+  margin-top: 10px;
+  color: #7a746a;
+  font-size: 12px;
+}
+
 .climate-catalog-number {
   display: flex;
   align-items: flex-start;

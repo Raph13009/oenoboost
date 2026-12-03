@@ -14,6 +14,7 @@ type CatalogGrape = Pick<Grape, "id" | "slug" | "name_fr" | "name_en"> & {
   regions: string | null;
   title?: string;
   aromas?: string;
+  status?: string | null;
 };
 
 function normalize(text: string) {
@@ -104,21 +105,32 @@ export function GrapesList({
 
       {filtered.length ? (
         <ul className="cepages-catalog-grid">
-          {filtered.map((grape, index) => (
-            <li className="cepages-grape-card" key={grape.id}>
-              <Link href={`/cepages/${encodeURIComponent(grape.slug)}`}>
+          {filtered.map((grape, index) => {
+            const available = grape.status == null || grape.status === "published";
+            const body = (
+              <>
                 <div className="cepages-card-meta">
                   <span>{String(index + 1).padStart(2, "0")}</span>
                   <span className="cepages-kicker">{colorLabel}</span>
                 </div>
                 <h2>{grape.name}</h2>
-                {grape.title && <p className="cepages-wine">{grape.title}</p>}
-                {grape.aromas && <p className="cepages-card-aromas">{grape.aromas}</p>}
+                {available && grape.title ? <p className="cepages-wine">{grape.title}</p> : null}
+                {available && grape.aromas ? <p className="cepages-card-aromas">{grape.aromas}</p> : null}
                 <div className="cepages-card-link">
-                  {fr ? "Découvrir le cépage" : "Discover the grape"}
-                  <ArrowUpRight size={17} aria-hidden="true" />
+                  {available
+                    ? <>{fr ? "Découvrir le cépage" : "Discover the grape"} <ArrowUpRight size={17} aria-hidden="true" /></>
+                    : fr ? "À découvrir prochainement" : "Coming soon"}
                 </div>
-              </Link>
+              </>
+            );
+            return (
+            <li className="cepages-grape-card" data-available={available ? "true" : "false"} key={grape.id}>
+              {available ? (
+                <Link href={`/cepages/${encodeURIComponent(grape.slug)}`}>{body}</Link>
+              ) : (
+                <div aria-disabled="true">{body}</div>
+              )}
+              {available ? (
               <div className="cepages-card-favorite">
                 <GrapeFavoriteButton
                   grapeId={grape.id}
@@ -129,8 +141,10 @@ export function GrapesList({
                   size="sm"
                 />
               </div>
+              ) : null}
             </li>
-          ))}
+            );
+          })}
         </ul>
       ) : (
         <p className="py-10 text-center">{fr ? "Aucun cépage trouvé." : "No grapes found."}</p>

@@ -46,6 +46,8 @@ export async function getAppellationBySlug(
     if (error) {
       throw new Error(`Failed to fetch appellation: ${error.message}`);
     }
+    // aop_editorial already filters published; geo-only AOPs are greyed in catalogues
+    // via aop_catalog_public.has_editorial (#41), not blocked again here after Premium nulling.
     if (data) return data as ReadableAppellation;
   }
 

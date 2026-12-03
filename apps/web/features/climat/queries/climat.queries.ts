@@ -12,24 +12,61 @@ const CLIMATE_COLUMNS =
   "id, slug, name_fr, name_en, color_hex, definition_fr, definition_en, characteristics_fr, characteristics_en, temperature_amplitude_fr, temperature_amplitude_en, rainfall_fr, rainfall_en, sunshine_fr, sunshine_en, frost_hail_risk_fr, frost_hail_risk_en, vine_wine_impact_fr, vine_wine_impact_en, carousel_order, is_premium, status, published_at, created_at, updated_at, deleted_at";
 
 export async function getPublishedClimates(): Promise<
-  Pick<ClimateType, "id" | "slug" | "name_fr" | "name_en" | "color_hex">[]
+  Pick<ClimateType, "id" | "slug" | "name_fr" | "name_en" | "color_hex" | "status">[]
+> {
+  const climates = await getClimateCatalogItems();
+  return climates
+    .filter((climate) => climate.status === "published")
+    .map(({ id, slug, name_fr, name_en, color_hex, status }) => ({
+      id,
+      slug,
+      name_fr,
+      name_en,
+      color_hex,
+      status,
+    }));
+}
+
+/** Catalogue: published + draft/archived (greyed, not openable). */
+export async function getClimateCatalogItems(): Promise<
+  Pick<
+    ClimateType,
+    | "id"
+    | "slug"
+    | "name_fr"
+    | "name_en"
+    | "color_hex"
+    | "carousel_order"
+    | "is_premium"
+    | "status"
+    | "published_at"
+    | "created_at"
+    | "updated_at"
+    | "deleted_at"
+  >[]
 > {
   const supabase = await createClient();
-  const { data, error } = await supabase
-    .from("climate_types_editorial")
-    .select("id, slug, name_fr, name_en, color_hex")
-    .is("deleted_at", null)
-    .eq("status", "published")
+  const catalogColumns =
+    "id, slug, name_fr, name_en, color_hex, carousel_order, is_premium, status, published_at, created_at, updated_at, deleted_at";
+
+  let result = await supabase
+    .from("climate_types_catalog_public")
+    .select(catalogColumns)
     .order("carousel_order", { ascending: true, nullsFirst: false });
 
-  if (error) {
-    throw new Error(`Failed to fetch climates: ${error.message}`);
+  if (result.error?.code === "42P01") {
+    result = await supabase
+      .from("climate_types_editorial")
+      .select("id, slug, name_fr, name_en, color_hex, carousel_order, is_premium, status, published_at, created_at, updated_at, deleted_at")
+      .is("deleted_at", null)
+      .order("carousel_order", { ascending: true, nullsFirst: false });
   }
 
-  return (data ?? []) as Pick<
-    ClimateType,
-    "id" | "slug" | "name_fr" | "name_en" | "color_hex"
-  >[];
+  if (result.error) {
+    throw new Error(`Failed to fetch climates: ${result.error.message}`);
+  }
+
+  return (result.data ?? []) as Awaited<ReturnType<typeof getClimateCatalogItems>>;
 }
 
 export async function getClimateBySlug(

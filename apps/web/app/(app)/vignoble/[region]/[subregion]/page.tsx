@@ -126,6 +126,7 @@ export default async function RegionSubregionOrAopPage({
                 regionSlug={regionSlug}
                 subregionSlug={subregion.slug}
                 locale={locale}
+                comingSoonLabel={dict.vignoble.aopComingSoon}
                 initialFavorited={favIds.aopIds.has(String(aop.id))}
                 isLoggedIn={!!user}
                 favoriteLabels={aopFavoriteLabels}

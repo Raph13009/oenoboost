@@ -46,7 +46,7 @@ export function DictionaryBrowser({
   const [visibleCount, setVisibleCount] = useState(LIST_PAGE_SIZE);
   const [isListOpen, setIsListOpen] = useState(false);
   const [selectedId, setSelectedId] = useState<string | null>(
-    () => terms[0]?.id ?? null,
+    () => terms.find((term) => term.status === "published")?.id ?? null,
   );
   const detailRef = useRef<HTMLElement>(null);
   const skipDetailScrollRef = useRef(true);
@@ -69,10 +69,13 @@ export function DictionaryBrowser({
 
   const effectiveSelectedId = useMemo(() => {
     if (filtered.length === 0) return null;
-    if (selectedId && filtered.some((t) => t.id === selectedId)) {
+    if (
+      selectedId &&
+      filtered.some((t) => t.id === selectedId && t.status === "published")
+    ) {
       return selectedId;
     }
-    return filtered[0].id;
+    return filtered.find((t) => t.status === "published")?.id ?? null;
   }, [filtered, selectedId]);
 
   /** Browsing: paginate by 20. Search: full result set. Selected term always stays in the list slice. */
@@ -229,11 +232,15 @@ export function DictionaryBrowser({
                         <ul>
                           {grouped.map.get(letter)?.map((t) => {
                             const isActive = t.id === effectiveSelectedId;
+                            const available = t.status === "published";
                             return (
                               <li key={t.id}>
                                 <button
                                   type="button"
+                                  disabled={!available}
+                                  aria-disabled={!available}
                                   onClick={() => {
+                                    if (!available) return;
                                     setSelectedId(t.id);
                                     if (typeof window !== "undefined" && window.matchMedia("(max-width: 767px)").matches) {
                                       setIsListOpen(false);
@@ -241,15 +248,24 @@ export function DictionaryBrowser({
                                   }}
                                   className={cn(
                                     "flex w-full items-center gap-2 px-3 py-2.5 text-left text-[15px] transition-colors",
-                                    isActive
+                                    !available && "cursor-not-allowed bg-neutral-100 text-neutral-500",
+                                    available && isActive
                                       ? "bg-wine/10 text-foreground"
-                                      : "text-foreground/90 hover:bg-muted/50",
+                                      : available
+                                        ? "text-foreground/90 hover:bg-muted/50"
+                                        : null,
                                   )}
                                 >
                                   <span className="min-w-0 flex-1 truncate font-sans">
                                     {getContent(t, "term", locale)}
                                   </span>
-                                  {t.is_word_of_day ? (
+                                  {!available ? (
+                                    <span className="shrink-0 rounded-full border border-neutral-300 px-2 py-0.5 text-[10px] font-medium">
+                                      {locale === "fr"
+                                        ? "À découvrir prochainement"
+                                        : "Coming soon"}
+                                    </span>
+                                  ) : t.is_word_of_day ? (
                                     <span className="shrink-0 rounded-full border border-wine/25 bg-wine/10 px-2 py-0.5 text-[10px] font-medium uppercase tracking-wide text-wine">
                                       {labels.wordOfDayBadge}
                                     </span>

@@ -8,6 +8,7 @@ export type AopBrowseItem = {
   slug: string;
   name: string;
   status: string | null;
+  available: boolean;
   area_hectares: number | null;
   subregion_slug: string;
   subregion_name_fr: string;
@@ -86,8 +87,8 @@ type AopRow = {
   name: string;
   area_hectares: number | null;
   status: string | null;
-  published_at: string | null;
   deleted_at: string | null;
+  has_editorial: boolean | null;
 };
 
 type SubregionRegionEmbed = {
@@ -147,18 +148,35 @@ export async function getAopBrowseItems(filters?: {
 }) {
   const supabase = await createClient();
 
-  // 1) Read catalogue metadata, with unpublished figures removed.
-  const aopQuery = supabase
-    .from("aop_editorial")
-    .select("id, slug, name, area_hectares, status, published_at, deleted_at")
-    .is("deleted_at", null);
-  const { data: aopData, error: aopError } = await aopQuery
+  // 1) Catalogue view lists draft/archived names without exposing bodies.
+  let aopResult = await supabase
+    .from("aop_catalog_public")
+    .select("id, slug, name, area_hectares, status, deleted_at, has_editorial")
     .order("name", { ascending: true })
     .limit(2000);
-  if (aopError) {
-    throw new Error(`Failed to fetch AOPs: ${aopError.message}`);
+
+  let aopRows: AopRow[] = (aopResult.data ?? []) as AopRow[];
+  if (aopResult.error?.code === "42P01") {
+    const fallback = await supabase
+      .from("aop_editorial")
+      .select("id, slug, name, area_hectares, status, deleted_at")
+      .is("deleted_at", null)
+      .order("name", { ascending: true })
+      .limit(2000);
+    if (fallback.error) {
+      throw new Error(`Failed to fetch AOPs: ${fallback.error.message}`);
+    }
+    aopRows = (fallback.data ?? []).map((row) => ({
+      ...(row as Omit<AopRow, "has_editorial">),
+      has_editorial: row.status === "published",
+    }));
+  } else if (aopResult.error) {
+    throw new Error(`Failed to fetch AOPs: ${aopResult.error.message}`);
   }
-  const aops = (aopData ?? []) as AopRow[];
+  const aops = aopRows.map((row) => ({
+    ...row,
+    has_editorial: row.has_editorial ?? row.status === "published",
+  }));
 
   // 2) Pull the subregion links for those AOPs (with subregion + region).
   //    An AOP can span several subregions (and several regions). We collect
@@ -250,6 +268,8 @@ export async function getAopBrowseItems(filters?: {
       slug: a.slug,
       name: a.name,
       status: a.status,
+      available:
+        a.status === "published" && Boolean(a.has_editorial),
       area_hectares: a.area_hectares ?? null,
       subregion_slug: link?.subregion_slug ?? "",
       subregion_name_fr: link?.subregion_name_fr ?? "",

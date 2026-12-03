@@ -62,7 +62,10 @@ const defaultCards: Record<Locale, Record<string, [string, string]>> = {
 };
 
 export function getClimateCatalog(
-  climates: Pick<ClimateType, "id" | "slug" | "name_fr" | "name_en" | "color_hex">[],
+  climates: Pick<
+    ClimateType,
+    "id" | "slug" | "name_fr" | "name_en" | "color_hex" | "status"
+  >[],
   locale: Locale,
   copy: Partial<Record<Locale, Record<string, string>>>,
 ) {
@@ -81,8 +84,12 @@ export function getClimateCatalog(
         slug,
         number: String(index + 1).padStart(2, "0"),
         title: localized[`title:${slug}`]?.trim() || defaults?.[0] || getContent(climate, "name", locale),
-        subtitle: localized[`subtitle:${slug}`]?.trim() || defaults?.[1] || null,
+        subtitle:
+          climate.status === "published"
+            ? localized[`subtitle:${slug}`]?.trim() || defaults?.[1] || null
+            : null,
         color: climate.color_hex,
+        available: climate.status === "published",
       };
     }),
   };

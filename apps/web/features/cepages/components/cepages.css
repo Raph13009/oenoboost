@@ -420,7 +420,17 @@ body:has(.cepages) > [data-app-header] {
   border-color: var(--grape-wine);
 }
 
-.cepages-grape-card > a {
+.cepages-grape-card[data-available="false"] {
+  background: #f3f1ea;
+  color: #7a746a;
+}
+
+.cepages-grape-card[data-available="false"] .cepages-card-link {
+  color: #7a746a;
+}
+
+.cepages-grape-card > a,
+.cepages-grape-card > div[aria-disabled="true"] {
   display: flex;
   flex-direction: column;
   min-height: 183px;

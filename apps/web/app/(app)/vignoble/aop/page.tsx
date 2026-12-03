@@ -119,7 +119,7 @@ export default async function AopListPage({ searchParams }: Props) {
             <div className="mt-8 flex flex-col gap-3">
               {data.items.map((item) => {
                 const href =
-                  item.status === "published" && item.region_slug
+                  item.available && item.region_slug
                     ? buildAopDetailHref(item.region_slug, item.slug, {
                         from: "list",
                         subregion: item.subregion_slug,

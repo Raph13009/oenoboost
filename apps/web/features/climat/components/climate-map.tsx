@@ -201,7 +201,7 @@ export function ClimateMap({
                     .join(", ")}
                 </p>
               )}
-              {climateBySlug.has(popup.climateSlug) && (
+              {climateBySlug.get(popup.climateSlug)?.available !== false && (
                 <Link
                   href={`/climat/${popup.climateSlug}`}
                   className="inline-flex rounded-full bg-wine px-3 py-1 text-sm font-medium text-white"
@@ -223,6 +223,7 @@ export function ClimateMap({
             id={`climate-card-${entry.slug}`}
             className="climate-catalog-card"
             data-selected={selected === entry.slug}
+            data-available={entry.available === false ? "false" : "true"}
           >
             <span className="climate-catalog-number" aria-hidden="true">
               {entry.number}
@@ -241,9 +242,15 @@ export function ClimateMap({
                 </button>
               </h2>
               {entry.subtitle && <p>{entry.subtitle}</p>}
-              <Link href={`/climat/${entry.slug}`} aria-label={`${labels.explore} · ${entry.title}`}>
-                {labels.explore}<ArrowUpRight size={12} aria-hidden="true" />
-              </Link>
+              {entry.available === false ? (
+                <p className="climate-catalog-soon">
+                  {locale === "fr" ? "À découvrir prochainement" : "Coming soon"}
+                </p>
+              ) : (
+                <Link href={`/climat/${entry.slug}`} aria-label={`${labels.explore} · ${entry.title}`}>
+                  {labels.explore}<ArrowUpRight size={12} aria-hidden="true" />
+                </Link>
+              )}
             </div>
           </li>
         ))}
