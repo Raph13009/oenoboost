@@ -1,3 +1,4 @@
+import { canAccessQuizContent } from "../access";
 import { createClient } from "@/lib/supabase/server";
 import { getContent } from "@/lib/i18n/get-content";
 import type { Locale } from "@/lib/i18n/config";
@@ -17,6 +18,7 @@ export type QuizCatalogSummary = {
   completedCount: number;
   remainingCount: number;
   available: boolean;
+  lockedByPlan: boolean;
   questionCount: number | null;
   lastCompletedAt: string | null;
   lastQuizId: string | null;
@@ -33,6 +35,7 @@ export type RecentQuizHistoryItem = {
 export type QuizUiQuestion = {
   id: string;
   prompt: string;
+  theme: string | null;
   options: Array<{
     key: QuizOptionKey;
     label: "A" | "B" | "C" | "D";
@@ -53,14 +56,16 @@ export async function getQuizCatalogSummariesForUser(
   const supabase = await createClient();
   const { data: quizzes, error } = await supabase
     .from("quizzes")
-    .select("id, type, question_count");
+    .select("id, type, question_count, is_premium")
+    .eq("status", "published");
 
   if (error) {
     throw new Error(`quizzes catalog: ${error.message}`);
   }
 
   const publishedQuizzes = quizzes ?? [];
-  const publishedQuizIds = publishedQuizzes.map((quiz) => quiz.id);
+  const accessibleQuizzes = publishedQuizzes.filter((quiz) => canAccessQuizContent(quiz, userPlan === "premium"));
+  const publishedQuizIds = accessibleQuizzes.map((quiz) => quiz.id);
 
   const { data: sessions, error: sessionsError } = publishedQuizIds.length
     ? await supabase
@@ -80,12 +85,12 @@ export async function getQuizCatalogSummariesForUser(
   const lastCompletedAtByType = new Map<QuizType, string>();
   const lastQuizIdByType = new Map<QuizType, string>();
 
-  for (const row of publishedQuizzes) {
+  for (const row of accessibleQuizzes) {
     const type = row.type as QuizType;
     const count =
       typeof row.question_count === "number" ? row.question_count : null;
     if (!countsByType.has(type)) countsByType.set(type, []);
-    if (count != null) countsByType.get(type)?.push(count);
+    countsByType.get(type)?.push(count ?? 0);
   }
 
   for (const session of sessions ?? []) {
@@ -109,14 +114,15 @@ export async function getQuizCatalogSummariesForUser(
     const completedCount = completedQuizIdsByType.get(type)?.size ?? 0;
     const totalPublished = counts.length;
 
-    const isLockedByPlan = userPlan !== "premium" && type !== "beginner";
+    const lockedByPlan = totalPublished === 0 && publishedQuizzes.some((quiz) => quiz.type === type);
 
     return {
       type,
       totalPublished,
       completedCount,
       remainingCount: Math.max(0, totalPublished - completedCount),
-      available: totalPublished > 0 && !isLockedByPlan,
+      available: totalPublished > 0,
+      lockedByPlan,
       questionCount: uniqueCounts.length === 1 ? uniqueCounts[0] : null,
       lastCompletedAt: lastCompletedAtByType.get(type) ?? null,
       lastQuizId: lastQuizIdByType.get(type) ?? null,
@@ -130,6 +136,7 @@ export async function getPublishedQuizById(quizId: string): Promise<Quiz | null>
     .from("quizzes")
     .select(QUIZ_SELECT)
     .eq("id", quizId)
+    .eq("status", "published")
     .maybeSingle();
 
   if (error) {
@@ -139,24 +146,26 @@ export async function getPublishedQuizById(quizId: string): Promise<Quiz | null>
   return (data as Quiz | null) ?? null;
 }
 
-export async function getRandomPublishedQuizByType(
+export async function getRemainingQuizzesByType(
   quizType: QuizType,
   userId: string,
-): Promise<Quiz | null> {
+  isPremium: boolean,
+): Promise<{ remaining: Quiz[]; locked: boolean }> {
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("quizzes")
     .select(QUIZ_SELECT)
-    .eq("type", quizType);
+    .eq("type", quizType)
+    .eq("status", "published");
 
   if (error) {
     throw new Error(`quizzes random: ${error.message}`);
   }
 
-  if (!data || data.length === 0) return null;
-
-  const publishedQuizzes = data as Quiz[];
-  const publishedQuizIds = publishedQuizzes.map((quiz) => quiz.id);
+  const publishedQuizzes = (data ?? []) as Quiz[];
+  const eligible = publishedQuizzes.filter((quiz) => canAccessQuizContent(quiz, isPremium));
+  if (eligible.length === 0) return { remaining: [], locked: publishedQuizzes.length > 0 };
+  const publishedQuizIds = eligible.map((quiz) => quiz.id);
 
   const { data: sessions, error: sessionsError } = await supabase
     .from("quiz_sessions")
@@ -172,19 +181,17 @@ export async function getRandomPublishedQuizByType(
   const completedQuizIds = new Set(
     (sessions ?? []).map((session) => session.quiz_id as string),
   );
-  const remainingQuizzes = publishedQuizzes.filter(
+  const remaining = eligible.filter(
     (quiz) => !completedQuizIds.has(quiz.id),
   );
 
-  if (remainingQuizzes.length === 0) return null;
-
-  const randomIndex = Math.floor(Math.random() * remainingQuizzes.length);
-  return remainingQuizzes[randomIndex] ?? null;
+  return { remaining, locked: false };
 }
 
 export async function getOrderedQuizQuestions(
   quizId: string,
   locale: Locale,
+  isPremium: boolean,
 ): Promise<QuizUiQuestion[]> {
   const supabase = await createClient();
   const { data: links, error: linksError } = await supabase
@@ -203,6 +210,7 @@ export async function getOrderedQuizQuestions(
   const { data: questions, error: questionsError } = await supabase
     .from("quiz_questions")
     .select(QUIZ_QUESTION_SELECT)
+    .eq("status", "published")
     .in(
       "id",
       orderedLinks.map((link) => link.question_id),
@@ -219,11 +227,12 @@ export async function getOrderedQuizQuestions(
   return orderedLinks
     .map((link) => {
       const question = questionById.get(link.question_id);
-      if (!question) return null;
+      if (!question || !canAccessQuizContent(question, isPremium)) return null;
 
       return {
         id: question.id,
         prompt: getContent(question, "question", locale),
+        theme: question.theme?.trim() || null,
         options: [
           {
             key: "a",
@@ -254,6 +263,7 @@ export async function getOrderedQuizQuestions(
 export async function getRecentQuizHistoryForUser(
   userId: string,
   locale: Locale,
+  isPremium: boolean,
   limit = 5,
 ): Promise<RecentQuizHistoryItem[]> {
   const supabase = await createClient();
@@ -276,7 +286,8 @@ export async function getRecentQuizHistoryForUser(
   const { data: quizzes, error: quizzesError } = await supabase
     .from("quizzes")
     .select(QUIZ_SELECT)
-    .in("id", quizIds);
+    .in("id", quizIds)
+    .eq("status", "published");
 
   if (quizzesError) {
     throw new Error(`quizzes history: ${quizzesError.message}`);
@@ -287,7 +298,7 @@ export async function getRecentQuizHistoryForUser(
   return rows
     .map((row) => {
       const quiz = quizById.get(row.quiz_id as string);
-      if (!quiz || !row.completed_at) return null;
+      if (!quiz || !row.completed_at || !canAccessQuizContent(quiz, isPremium)) return null;
 
       return {
         sessionId: row.id as string,
@@ -327,6 +338,7 @@ export async function getQuizQuestionById(
     .from("quiz_questions")
     .select(QUIZ_QUESTION_SELECT)
     .eq("id", questionId)
+    .eq("status", "published")
     .maybeSingle();
 
   if (error) {

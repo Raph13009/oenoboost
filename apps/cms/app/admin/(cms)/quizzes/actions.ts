@@ -69,7 +69,7 @@ function quizGroupFormToRow(form: QuizGroupForm): Record<string, unknown> {
       typeof form.duration_sec === "number" && Number.isFinite(form.duration_sec)
         ? Math.max(0, Math.round(form.duration_sec))
         : null,
-    is_premium: !!form.is_premium,
+    is_premium: (form.type || "beginner") !== "beginner" && (form.is_premium ?? true),
     status: form.status || "draft",
   };
 }

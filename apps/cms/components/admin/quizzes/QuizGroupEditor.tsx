@@ -243,7 +243,12 @@ export function QuizGroupEditor({ quiz, questions, onClose, onDeleted }: Props) 
   }, []);
 
   const update = useCallback((updates: Partial<QuizGroupFormState>) => {
-    setForm((previous) => ({ ...previous, ...updates }));
+    setForm((previous) => {
+      const next = { ...previous, ...updates };
+      if (next.type === "beginner") next.is_premium = false;
+      else if (updates.type && previous.type === "beginner") next.is_premium = true;
+      return next;
+    });
   }, []);
 
   const quizTitle = form.title_fr.trim() || form.title_en?.trim() || "Nouveau quizz";
@@ -304,7 +309,7 @@ export function QuizGroupEditor({ quiz, questions, onClose, onDeleted }: Props) 
           typeof form.duration_sec === "number" && Number.isFinite(form.duration_sec)
             ? Math.max(0, Math.round(form.duration_sec))
             : null,
-        is_premium: !!form.is_premium,
+        is_premium: form.type !== "beginner" && form.is_premium,
         status: form.status || "draft",
       };
 
@@ -639,7 +644,8 @@ export function QuizGroupEditor({ quiz, questions, onClose, onDeleted }: Props) 
             <label className="inline-flex items-center gap-2 text-sm text-slate-700">
               <input
                 type="checkbox"
-                checked={form.is_premium}
+                checked={form.type !== "beginner" && form.is_premium}
+                disabled={form.type === "beginner"}
                 onChange={(event) => update({ is_premium: event.target.checked })}
                 className="h-4 w-4 rounded border-slate-300"
               />

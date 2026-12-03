@@ -36,27 +36,16 @@ export default async function QuizPage({
   return (
     <QuizPageClient
       catalog={catalog}
-      userPlan={userPlan}
+      locale={locale}
       initialQuizType={initialQuizType}
       copy={{
-        title: dict.quiz.title,
-        subtitle: dict.quiz.subtitle,
-        startLabel: dict.quiz.start,
+        loading: dict.common.loading,
         validating: dict.quiz.validating,
-        validate: dict.quiz.validate,
         next: dict.quiz.next,
         resultButton: dict.quiz.resultButton,
         restart: dict.quiz.restart,
         back: dict.quiz.back,
-        close: dict.common.close,
-        unavailable: dict.quiz.unavailable,
-        questionsLabel: dict.quiz.questions,
         historyButton: dict.quiz.historyButton,
-        lastPlayedLabel: dict.quiz.lastPlayedLabel,
-        neverPlayedLabel: dict.quiz.neverPlayedLabel,
-        replay: dict.quiz.replay,
-        stateAvailable: dict.quiz.stateAvailable,
-        stateReplay: dict.quiz.stateReplay,
         stateUnavailable: dict.quiz.stateUnavailable,
         statePremium: dict.quiz.statePremium,
         progress: dict.quiz.progress,
@@ -65,10 +54,8 @@ export default async function QuizPage({
         correctTitle: dict.quiz.correctTitle,
         wrongTitle: dict.quiz.wrongTitle,
         correctAnswerLabel: dict.quiz.correctAnswerLabel,
-        explanationLabel: dict.quiz.explanationLabel,
         loadingError: dict.quiz.loadingError,
         resultMessages: dict.quiz.resultMessages,
-        levels: dict.quiz.levels,
       }}
     />
   );

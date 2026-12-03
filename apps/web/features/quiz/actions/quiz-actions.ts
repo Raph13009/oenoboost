@@ -1,5 +1,7 @@
 "use server";
 
+import { canAccessQuizContent } from "../access";
+
 import { revalidatePath } from "next/cache";
 import { createClient as createSupabaseClient } from "@supabase/supabase-js";
 
@@ -14,7 +16,7 @@ import {
   getQuizAnswerForSessionQuestion,
   getQuizQuestionById,
   getQuizSessionForUser,
-  getRandomPublishedQuizByType,
+  getRemainingQuizzesByType,
   isQuestionLinkedToQuiz,
   listQuizAnswersForSession,
   type QuizUiQuestion,
@@ -219,6 +221,7 @@ async function createQuizSessionFromQuiz(params: {
   quizType: QuizType;
   userId: string;
   locale: "fr" | "en";
+  isPremium: boolean;
 }): Promise<StartQuizActionResult> {
   const supabase = await createClient();
   logQuizStep("info", "start.questions.lookup", {
@@ -226,7 +229,7 @@ async function createQuizSessionFromQuiz(params: {
     quizType: params.quizType,
     userId: params.userId,
   });
-  const questions = await getOrderedQuizQuestions(params.quizId, params.locale);
+  const questions = await getOrderedQuizQuestions(params.quizId, params.locale, params.isPremium);
   if (questions.length === 0) {
     logQuizStep("error", "start.questions.empty", {
       quizId: params.quizId,
@@ -309,36 +312,23 @@ export async function startQuizAction(
 
   const currentUser = await getCurrentUser();
   const isPremium = currentUser?.plan === "premium";
-  if (quizType !== "beginner" && !isPremium) {
-    return {
-      ok: false,
-      error: "PREMIUM_REQUIRED",
-      message: getQuizErrorMessage(locale, "PREMIUM_REQUIRED"),
-    };
-  }
-
   try {
-    logQuizStep("info", "start.quiz.lookup", { quizType, userId: user.id });
-    const quiz = await getRandomPublishedQuizByType(quizType, user.id);
-
-    if (!quiz) {
-      logQuizStep("info", "start.quiz.none_remaining", {
+    const { remaining, locked } = await getRemainingQuizzesByType(quizType, user.id, isPremium);
+    while (remaining.length > 0) {
+      const [quiz] = remaining.splice(Math.floor(Math.random() * remaining.length), 1);
+      const result = await createQuizSessionFromQuiz({
+        quizId: quiz.id,
         quizType,
         userId: user.id,
+        locale,
+        isPremium,
       });
-      return {
-        ok: false,
-        error: "ALL_QUIZZES_COMPLETED",
-        message: getQuizErrorMessage(locale, "ALL_QUIZZES_COMPLETED"),
-      };
+      if (result.ok || result.error !== "QUIZ_NOT_FOUND") return result;
+      if (remaining.length === 0) return result;
     }
 
-    return await createQuizSessionFromQuiz({
-      quizId: quiz.id,
-      quizType,
-      userId: user.id,
-      locale,
-    });
+    const error = locked ? "PREMIUM_REQUIRED" : "ALL_QUIZZES_COMPLETED";
+    return { ok: false, error, message: getQuizErrorMessage(locale, error) };
   } catch (error) {
     logQuizStep("error", "start.unhandled", {
       quizType,
@@ -390,7 +380,7 @@ export async function replayQuizAction(
       };
     }
 
-    if (quiz.type !== "beginner" && !isPremium) {
+    if (!canAccessQuizContent(quiz, isPremium)) {
       return {
         ok: false,
         error: "PREMIUM_REQUIRED",
@@ -403,6 +393,7 @@ export async function replayQuizAction(
       quizType: quiz.type,
       userId: user.id,
       locale,
+      isPremium,
     });
   } catch (error) {
     logQuizStep("error", "replay.unhandled", {
@@ -471,13 +462,20 @@ export async function submitQuizAnswerAction(input: {
       };
     }
 
+    const isPremium = (await getCurrentUser())?.plan === "premium";
+    const quiz = await getPublishedQuizById(session.quiz_id);
+    if (!quiz || !canAccessQuizContent(quiz, isPremium)) {
+      const error = quiz ? "PREMIUM_REQUIRED" : "QUIZ_NOT_FOUND";
+      return { ok: false, error, message: getQuizErrorMessage(locale, error) };
+    }
+
     logQuizStep("info", "submit.question.lookup", {
       sessionId: input.sessionId,
       questionId: input.questionId,
       userId: user.id,
     });
     const question = await getQuizQuestionById(input.questionId);
-    if (!question) {
+    if (!question || !canAccessQuizContent(question, isPremium)) {
       return {
         ok: false,
         error: "QUESTION_NOT_FOUND",

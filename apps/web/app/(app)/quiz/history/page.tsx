@@ -17,7 +17,7 @@ export default async function QuizHistoryPage() {
   const user = await requireUser();
   const locale = await getServerLocale();
   const dict = await getDictionary(locale);
-  const history = await getRecentQuizHistoryForUser(user.id, locale, 20);
+  const history = await getRecentQuizHistoryForUser(user.id, locale, user.plan === "premium", 20);
 
   return (
     <QuizHistoryPageClient
