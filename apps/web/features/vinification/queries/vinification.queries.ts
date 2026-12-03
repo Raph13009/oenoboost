@@ -10,7 +10,7 @@ const STEP_COLUMNS =
 export async function getPublishedVinificationTypes(): Promise<VinificationType[]> {
   const supabase = await createClient();
   const { data, error } = await supabase
-    .from("vinification_types")
+    .from("vinification_types_editorial")
     .select(COLUMNS)
     .eq("status", "published")
     .is("deleted_at", null)
@@ -30,11 +30,11 @@ export async function getHubVinificationTypes(): Promise<VinificationType[]> {
 
 export async function getVinificationTypeBySlug(
   slug: string,
-): Promise<VinificationType | null> {
+): Promise<(VinificationType & { can_read_full: boolean }) | null> {
   const supabase = await createClient();
   const { data, error } = await supabase
-    .from("vinification_types")
-    .select(COLUMNS)
+    .from("vinification_types_editorial")
+    .select(`${COLUMNS}, can_read_full`)
     .eq("slug", slug)
     .eq("status", "published")
     .is("deleted_at", null)
@@ -44,7 +44,7 @@ export async function getVinificationTypeBySlug(
     throw new Error(`Failed to fetch vinification type: ${error.message}`);
   }
 
-  return (data ?? null) as VinificationType | null;
+  return (data ?? null) as (VinificationType & { can_read_full: boolean }) | null;
 }
 
 export async function getVinificationStepsForType(

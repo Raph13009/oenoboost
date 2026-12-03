@@ -1,21 +1,28 @@
 import { createClient } from "@/lib/supabase/server";
-import type { DictionaryTerm } from "../types";
+
+export type DictionaryEditorialTerm = {
+  id: string;
+  slug: string;
+  term_fr: string;
+  term_en: string;
+  definition_fr: string | null;
+  definition_en: string | null;
+  examples_fr: string | null;
+  examples_en: string | null;
+  etymology_fr: string | null;
+  etymology_en: string | null;
+  is_word_of_day: boolean;
+  is_premium: boolean;
+  can_read_full: boolean;
+};
 
 const COLUMNS =
-  "id, slug, term_fr, term_en, definition_fr, definition_en, examples_fr, examples_en, etymology_fr, etymology_en, related_modules, is_word_of_day, is_premium, free_order, status, published_at, created_at, updated_at, deleted_at";
+  "id, slug, term_fr, term_en, definition_fr, definition_en, examples_fr, examples_en, etymology_fr, etymology_en, is_word_of_day, is_premium, can_read_full";
 
-function parseRelatedModules(raw: unknown): string[] | null {
-  if (raw == null) return null;
-  if (Array.isArray(raw)) {
-    return raw.filter((x): x is string => typeof x === "string");
-  }
-  return null;
-}
-
-export async function getPublishedDictionaryTerms(): Promise<DictionaryTerm[]> {
+export async function getPublishedDictionaryTerms(): Promise<DictionaryEditorialTerm[]> {
   const supabase = await createClient();
   const { data, error } = await supabase
-    .from("dictionary_terms")
+    .from("dictionary_terms_editorial")
     .select(COLUMNS)
     .is("deleted_at", null)
     .order("term_fr", { ascending: true, nullsFirst: false });
@@ -24,10 +31,5 @@ export async function getPublishedDictionaryTerms(): Promise<DictionaryTerm[]> {
     throw new Error(`Failed to fetch dictionary terms: ${error.message}`);
   }
 
-  return (data ?? []).map((row) => ({
-    ...(row as Omit<DictionaryTerm, "related_modules">),
-    related_modules: parseRelatedModules(
-      (row as { related_modules?: unknown }).related_modules,
-    ),
-  })) as DictionaryTerm[];
+  return (data ?? []) as DictionaryEditorialTerm[];
 }

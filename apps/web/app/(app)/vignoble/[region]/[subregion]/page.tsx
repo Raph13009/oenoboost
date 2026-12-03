@@ -158,9 +158,14 @@ export default async function RegionSubregionOrAopPage({
   const initialAopFavorited = user
     ? await isAppellationFavorited(user.id, String(aop.appellation.id))
     : false;
-  const relatedSoils = await getRelatedSoilsForAppellation(aop.appellation.id);
-  const relatedGrapes = await getRelatedGrapesForAppellation(aop.appellation.id);
-  const dgcChildren = await getDgcChildrenForParent(aop.appellation.id);
+  const canReadFull = aop.appellation.can_read_full;
+  const [relatedSoils, relatedGrapes, dgcChildren] = canReadFull
+    ? await Promise.all([
+        getRelatedSoilsForAppellation(aop.appellation.id),
+        getRelatedGrapesForAppellation(aop.appellation.id),
+        getDgcChildrenForParent(aop.appellation.id),
+      ])
+    : [[], [], []];
   const userNote =
     user && user.plan === "premium"
       ? await getUserAopNote(user.id, aop.appellation.id)
@@ -231,6 +236,7 @@ export default async function RegionSubregionOrAopPage({
 
       <AppellationDetail
         appellation={aop.appellation}
+        locked={!canReadFull}
         locale={locale}
         userPlan={user?.plan === "premium" ? "premium" : "free"}
         favorite={{

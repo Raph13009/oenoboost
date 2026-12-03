@@ -26,7 +26,7 @@ export default async function GrapeDetailPage({ params, searchParams }: Props) {
   if (!grape) notFound();
 
   const user = await getCurrentUser();
-  const locked = grape.is_premium && user?.plan !== "premium";
+  const locked = !grape.can_read_full;
   const [initialFavorited, emblematicAops] = await Promise.all([
     user ? isGrapeFavorited(user.id, grape.id) : Promise.resolve(false),
     locked ? Promise.resolve([]) : getEmblematicAopsForGrape(grape.id),

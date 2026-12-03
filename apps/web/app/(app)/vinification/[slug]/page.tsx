@@ -13,7 +13,6 @@ import {
   isVinificationAvailable,
   vinificationDisplayName,
 } from "@/features/vinification/utils";
-import { getCurrentUser } from "@/lib/auth/session";
 import { getContent } from "@/lib/i18n/get-content";
 import { getDictionary } from "@/lib/i18n/get-dictionary";
 import { getServerLocale } from "@/lib/i18n/server";
@@ -44,8 +43,7 @@ export default async function VinificationDetailPage({ params }: Props) {
     notFound();
   }
 
-  const user = await getCurrentUser();
-  const locked = type.is_premium && user?.plan !== "premium";
+  const locked = !type.can_read_full;
   const steps = locked ? [] : await getVinificationStepsForType(type.id);
   const count = locked ? await getVinificationStepCount(type.id) : steps.length;
   const name = vinificationDisplayName(type, locale);

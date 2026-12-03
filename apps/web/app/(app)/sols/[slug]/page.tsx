@@ -29,7 +29,7 @@ export default async function SoilDetailPage({ params, searchParams }: Props) {
   }
 
   const user = await getCurrentUser();
-  const locked = soil.is_premium && user?.plan !== "premium";
+  const locked = !soil.can_read_full;
   const [relatedAops, sections, initialFavorited] = await Promise.all([
     locked ? [] : getRelatedAopsForSoil(soil.id),
     locked ? {} : getSoilDetailSections(soil.id),

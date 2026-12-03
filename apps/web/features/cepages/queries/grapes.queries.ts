@@ -15,7 +15,7 @@ export async function getGrapeExamples(locale: "fr" | "en") {
   const colors = ["red", "white"] as const;
   const [red, white] = await Promise.all(colors.map(async (type) => {
     const { data, error } = await supabase
-      .from("grapes")
+      .from("grapes_editorial")
       .select("name_fr, name_en")
       .eq("type", type)
       .eq("status", "published")
@@ -35,7 +35,7 @@ export async function getGrapes(type?: "red" | "white") {
 
   function list(columns: string) {
     const query = supabase
-      .from("grapes")
+      .from("grapes_editorial")
       .select(columns)
       .is("deleted_at", null)
       .order("name_fr", { ascending: true });
@@ -44,8 +44,7 @@ export async function getGrapes(type?: "red" | "white") {
   }
 
   const columns = "id, slug, name_fr, name_en, production_regions_fr, production_regions_en, is_premium";
-  let result = await list(`${columns}, profile_copy_fr, profile_copy_en`);
-  if (result.error?.code === "42703") result = await list(columns);
+  const result = await list(`${columns}, profile_copy_fr, profile_copy_en`);
   if (result.error) throw new Error(`Failed to fetch grapes: ${result.error.message}`);
   return result.data ?? [];
 }
@@ -53,16 +52,16 @@ export async function getGrapes(type?: "red" | "white") {
 export async function getGrapeBySlug(slug: string) {
   const supabase = await createClient();
   const lookup = (columns: string) => supabase
-    .from("grapes")
+    .from("grapes_editorial")
     .select(columns)
     .eq("slug", slug)
+    .eq("status", "published")
     .is("deleted_at", null)
     .maybeSingle();
 
-  let result = await lookup(`${GRAPE_COLUMNS}, profile_copy_fr, profile_copy_en`);
-  if (result.error?.code === "42703") result = await lookup(GRAPE_COLUMNS);
+  const result = await lookup(`${GRAPE_COLUMNS}, profile_copy_fr, profile_copy_en, can_read_full`);
   if (result.error) throw new Error(`Failed to fetch grape: ${result.error.message}`);
-  return result.data as Grape | null;
+  return result.data as (Grape & { can_read_full: boolean }) | null;
 }
 
 /** Total grapes (same filters as list queries). */
@@ -70,8 +69,8 @@ export async function getGrapesCount() {
   const supabase = await createClient();
 
   const query = supabase
-    .from("grapes")
-    .select("*", { count: "exact", head: true })
+    .from("grapes_editorial")
+    .select("id", { count: "exact", head: true })
     .is("deleted_at", null);
 
   const { count, error } = await query;
@@ -113,9 +112,10 @@ export async function getRelatedGrapesForAppellation(
   }
 
   const { data, error } = await supabase
-    .from("grapes")
+    .from("grapes_editorial")
     .select("id, slug, name_fr, is_premium")
     .in("id", grapeIds)
+    .eq("status", "published")
     .is("deleted_at", null);
 
   if (error) {
@@ -175,7 +175,7 @@ export async function getEmblematicAopsForGrape(
   );
 
   const { data: aops, error: aopsError } = await supabase
-    .from("aop")
+    .from("aop_editorial")
     .select("id, slug, name, status, published_at, deleted_at")
     .in("id", aopIds)
     .is("deleted_at", null);

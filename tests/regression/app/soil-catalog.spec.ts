@@ -4,11 +4,11 @@ import { getSupabaseAnon, hasSupabaseEnv } from "../../e2e/helpers/fixtures";
 test("the soil catalogue opens published profiles and keeps drafts unavailable", async ({ page, baseURL }) => {
   test.skip(!hasSupabaseEnv(), "Requires Supabase env");
   const { data: soils, error } = await getSupabaseAnon()
-    .from("soil_types")
-    .select("slug, name_fr, status, is_premium")
+    .from("soil_types_editorial")
+    .select("slug, name_fr, status, is_premium, can_read_full")
     .is("deleted_at", null);
   expect(error).toBeNull();
-  const published = soils?.find(({ status, is_premium }) => status === "published" && is_premium)
+  const published = soils?.find(({ status, can_read_full }) => status === "published" && !can_read_full)
     ?? soils?.find(({ status }) => status === "published");
   test.skip(!published, "Requires a published soil fixture");
   if (!published) return;
@@ -33,7 +33,7 @@ test("the soil catalogue opens published profiles and keeps drafts unavailable",
   }).click();
   await expect(page.getByRole("heading", { name: published.name_fr, exact: true, level: 1 })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
-  if (published.is_premium) {
+  if (!published.can_read_full) {
     await expect(page.getByRole("heading", { name: "Découvrez ce sol en détail" })).toBeVisible();
     await expect(page.locator(".soil-minerals, .soil-effects, .soil-related")).toHaveCount(0);
   }

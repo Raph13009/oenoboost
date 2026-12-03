@@ -25,63 +25,13 @@ export async function getDgcChildrenForParent(
 ): Promise<DgcChildSummary[]> {
   const supabase = await createClient();
   const { data, error } = await supabase
-    .from("aop_dgc_link")
-    .select(
-      `
-      explanation_fr,
-      explanation_en,
-      sort_order,
-      child:child_aop_id(
-        id,
-        slug,
-        name,
-        area_hectares,
-        deleted_at
-      )
-    `,
-    )
+    .from("aop_dgc_editorial")
+    .select("id, slug, name, area_hectares, explanation_fr, explanation_en, sort_order")
     .eq("parent_aop_id", parentAopId)
     .order("sort_order", { ascending: true });
 
-  if (error) {
-    throw new Error(`Failed to fetch DGC children: ${error.message}`);
-  }
-
-  return (data ?? [])
-    .map((row) => {
-      const raw = (
-        row as {
-          child:
-            | {
-                id: number;
-                slug: string;
-                name: string;
-                area_hectares: number | null;
-                deleted_at: string | null;
-              }
-            | {
-                id: number;
-                slug: string;
-                name: string;
-                area_hectares: number | null;
-                deleted_at: string | null;
-              }[]
-            | null;
-        }
-      ).child;
-      const child = Array.isArray(raw) ? raw[0] ?? null : raw;
-      if (!child || child.deleted_at) return null;
-      return {
-        id: child.id,
-        slug: child.slug,
-        name: child.name,
-        area_hectares: child.area_hectares,
-        explanation_fr: (row as { explanation_fr: string | null }).explanation_fr,
-        explanation_en: (row as { explanation_en: string | null }).explanation_en,
-        sort_order: Number((row as { sort_order: number }).sort_order ?? 0),
-      };
-    })
-    .filter((row): row is DgcChildSummary => row !== null);
+  if (error) throw new Error(`Failed to fetch DGC children: ${error.message}`);
+  return (data ?? []) as DgcChildSummary[];
 }
 
 /**
@@ -93,34 +43,27 @@ export async function getDgcParentForChild(
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("aop_dgc_link")
-    .select(
-      `
-      parent:parent_aop_id(
-        id,
-        slug,
-        name,
-        deleted_at
-      )
-    `,
-    )
+    .select("parent_aop_id")
     .eq("child_aop_id", childAopId)
     .maybeSingle();
 
   if (error) {
     throw new Error(`Failed to fetch DGC parent: ${error.message}`);
   }
-  if (!data) return null;
+  if (!data?.parent_aop_id) return null;
 
-  const raw = (
-    data as {
-      parent:
-        | { id: number; slug: string; name: string; deleted_at: string | null }
-        | { id: number; slug: string; name: string; deleted_at: string | null }[]
-        | null;
-    }
-  ).parent;
-  const parent = Array.isArray(raw) ? raw[0] ?? null : raw;
-  if (!parent || parent.deleted_at) return null;
+  const { data: parent, error: parentError } = await supabase
+    .from("aop_editorial")
+    .select("id, slug, name")
+    .eq("id", data.parent_aop_id)
+    .eq("status", "published")
+    .is("deleted_at", null)
+    .maybeSingle();
+
+  if (parentError) {
+    throw new Error(`Failed to fetch DGC parent fiche: ${parentError.message}`);
+  }
+  if (!parent) return null;
 
   const { data: links } = await supabase
     .from("aop_subregion_link")

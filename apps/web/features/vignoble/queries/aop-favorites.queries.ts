@@ -101,7 +101,7 @@ export async function getFavoriteAppellationsForUser(
   );
 
   const { data: aops, error: aError } = await supabase
-    .from("aop")
+    .from("aop_editorial")
     .select("id, slug, name")
     .in("id", ids)
     .is("deleted_at", null);

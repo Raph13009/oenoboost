@@ -87,9 +87,7 @@ export default async function CepagesPage({ searchParams }: Props) {
           name_en: grape.name_en,
           title: (locale === "en" ? grape.profile_copy_en?.title : null) ?? grape.profile_copy_fr?.title,
           aromas: (locale === "en" ? grape.profile_copy_en?.aromas : null) ?? grape.profile_copy_fr?.aromas,
-          regions: grape.is_premium && user?.plan !== "premium"
-            ? null
-            : locale === "fr" ? grape.production_regions_fr : grape.production_regions_en,
+          regions: locale === "fr" ? grape.production_regions_fr : grape.production_regions_en,
         }))}
         type={type}
         locale={locale}

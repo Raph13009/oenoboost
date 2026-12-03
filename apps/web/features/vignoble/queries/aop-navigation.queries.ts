@@ -1,7 +1,7 @@
 import { createClient } from "@/lib/supabase/server";
 import { getRegionBySlug } from "./regions.queries";
-import { getAppellationBySlug } from "./appellations.queries";
-import type { Appellation, Subregion, WineRegion } from "../types";
+import { getAppellationBySlug, type ReadableAppellation } from "./appellations.queries";
+import type { Subregion, WineRegion } from "../types";
 
 export type AopBrowseItem = {
   id: number;
@@ -21,7 +21,7 @@ export async function getAopDetailByRegionAndSlug(
   regionSlug: string,
   aopSlug: string,
 ): Promise<{
-  appellation: Appellation;
+  appellation: ReadableAppellation;
   subregion: Subregion | null;
   region: WineRegion;
 } | null> {
@@ -147,9 +147,9 @@ export async function getAopBrowseItems(filters?: {
 }) {
   const supabase = await createClient();
 
-  // 1) Pull the AOPs straight from the `aop` table.
+  // 1) Read catalogue metadata, with unpublished figures removed.
   const aopQuery = supabase
-    .from("aop")
+    .from("aop_editorial")
     .select("id, slug, name, area_hectares, status, published_at, deleted_at")
     .is("deleted_at", null);
   const { data: aopData, error: aopError } = await aopQuery

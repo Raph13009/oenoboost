@@ -7,11 +7,13 @@ import { Input } from "@/components/ui/input";
 import { getContent } from "@/lib/i18n/get-content";
 import type { Locale } from "@/lib/i18n/config";
 import type { Dictionary } from "@/lib/i18n/dictionaries/fr";
-import type { DictionaryTerm } from "../types";
+import type { DictionaryEditorialTerm } from "../queries/dictionary.queries";
 import { dictionaryGroupKey } from "../utils";
 import { DictionaryTermFavoriteButton } from "./dictionary-term-favorite-button";
 import { cn } from "@/lib/utils";
 import { PremiumGate } from "@/components/shared/premium-gate";
+
+type DictionaryTerm = DictionaryEditorialTerm;
 
 type Props = {
   terms: DictionaryTerm[];
@@ -24,7 +26,6 @@ type Props = {
   >;
   favoritedIds: string[];
   isLoggedIn: boolean;
-  userPlan: "free" | "premium";
 };
 
 const LIST_PAGE_SIZE = 20;
@@ -40,7 +41,6 @@ export function DictionaryBrowser({
   favoritesLimit,
   favoritedIds,
   isLoggedIn,
-  userPlan,
 }: Props) {
   const [query, setQuery] = useState("");
   const [visibleCount, setVisibleCount] = useState(LIST_PAGE_SIZE);
@@ -307,7 +307,9 @@ export function DictionaryBrowser({
               </div>
             </header>
 
-            <PremiumGate isPremium={selected.is_premium} userPlan={userPlan}>
+            {!selected.can_read_full ? (
+              <PremiumGate isPremium userPlan="free" variant="inline">{null}</PremiumGate>
+            ) : (
               <>
                 <div className="max-w-none font-sans text-[15px] leading-[1.75] text-foreground/95">
                   <p className="whitespace-pre-line">
@@ -337,7 +339,7 @@ export function DictionaryBrowser({
                   </div>
                 ) : null}
               </>
-            </PremiumGate>
+            )}
           </article>
         )}
       </section>

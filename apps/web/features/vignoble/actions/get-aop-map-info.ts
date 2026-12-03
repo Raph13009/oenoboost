@@ -1,6 +1,5 @@
 "use server";
 
-import { getCurrentUser } from "@/lib/auth/session";
 import { createClient } from "@/lib/supabase/server";
 import { getRelatedGrapesForAppellation } from "@/features/cepages/queries/grapes.queries";
 import type { RelatedGrape } from "@/features/cepages/types";
@@ -69,9 +68,9 @@ export async function getAopMapInfo(aopId: number): Promise<AopMapInfo | null> {
   const supabase = await createClient();
 
   const { data: aop, error: aopError } = await supabase
-    .from("aop")
+    .from("aop_editorial")
     .select(
-      "id, slug, name, area_hectares, is_grand_cru, is_premium, wine_pct_red, wine_pct_rose, wine_pct_white, wine_pct_sparkling, wine_pct_liqueur",
+      "id, slug, name, area_hectares, is_grand_cru, is_premium, wine_pct_red, wine_pct_rose, wine_pct_white, wine_pct_sparkling, wine_pct_liqueur, can_read_full",
     )
     .eq("id", aopId)
     .eq("status", "published")
@@ -101,8 +100,7 @@ export async function getAopMapInfo(aopId: number): Promise<AopMapInfo | null> {
   const regionRaw = sub?.region ?? null;
   const region = Array.isArray(regionRaw) ? (regionRaw[0] ?? null) : regionRaw;
 
-  const canRead =
-    !aop.is_premium || (await getCurrentUser())?.plan === "premium";
+  const canRead = Boolean(aop.can_read_full);
   const relatedGrapes = canRead
     ? await getRelatedGrapesForAppellation(aopId)
     : [];

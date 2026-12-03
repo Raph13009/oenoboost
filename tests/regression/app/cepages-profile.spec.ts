@@ -6,14 +6,17 @@ test("the red grape catalogue opens a profile with a public radar and the approp
   baseURL,
 }) => {
   test.skip(!hasSupabaseEnv(), "Requires Supabase env");
-  const { data: pinot, error } = await getSupabaseAnon()
-    .from("grapes")
-    .select("is_premium")
-    .eq("slug", "pinot-noir")
-    .is("deleted_at", null)
+  const { data: grape, error } = await getSupabaseAnon()
+    .from("grapes_editorial")
+    .select("slug, name_fr, is_premium, can_read_full, radar_acidity")
+    .eq("status", "published")
+    .eq("type", "red")
+    .not("radar_acidity", "is", null)
+    .order("name_fr")
+    .limit(1)
     .maybeSingle();
   expect(error).toBeNull();
-  test.skip(!pinot, "Requires the Pinot noir fixture");
+  test.skip(!grape, "Requires a published red grape with radar values");
 
   if (baseURL) {
     await page.context().addCookies([
@@ -22,14 +25,14 @@ test("the red grape catalogue opens a profile with a public radar and the approp
   }
   await page.goto("/cepages");
   await page.getByRole("link", { name: /Explorer les cépages rouges/i }).click();
-  await page.getByRole("searchbox").fill("Pinot noir");
-  await page.locator('.cepages-grape-card > a[href="/cepages/pinot-noir"]').click();
-  await expect(page.getByRole("heading", { name: /^Pinot noir$/i })).toBeVisible();
+  await page.getByRole("searchbox").fill(grape!.name_fr);
+  await page.locator(`.cepages-grape-card > a[href="/cepages/${grape!.slug}"]`).click();
+  await expect(page.getByRole("heading", { name: new RegExp(`^${grape!.name_fr}$`, "i") })).toBeVisible();
   await expect(page.locator(".cepages-radar")).toBeVisible();
   await expect(page.getByText("L’Essentiel", { exact: true })).toBeVisible();
 
   const deepDive = page.getByRole("heading", { name: "Des racines aux terroirs" });
-  if (pinot?.is_premium) {
+  if (!grape!.can_read_full) {
     await expect(deepDive).toHaveCount(0);
     await page.getByRole("button", { name: "Débloquer la fiche complète" }).click();
     await expect(page.getByRole("dialog")).toBeVisible();

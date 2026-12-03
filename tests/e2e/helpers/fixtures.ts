@@ -98,7 +98,7 @@ export async function loadFixtures(): Promise<QaFixtures> {
     // Resolve AOP + owning region together so smoke URLs like
     // `/vignoble/{region}/{aop}` stay coherent (avoid e.g. alsace/ajaccio).
     const { data: aopRows } = await supabase
-      .from("aop")
+      .from("aop_editorial")
       .select("id, slug, name, is_premium")
       .is("deleted_at", null)
       .order("name", { ascending: true })
@@ -149,7 +149,7 @@ export async function loadFixtures(): Promise<QaFixtures> {
       rows.find((r) => r.is_premium === true)?.slug ?? null;
   } else {
     const { data } = await supabase
-      .from("aop")
+      .from("aop_editorial")
       .select("name, is_premium")
       .eq("slug", fixtures.aopSlug)
       .maybeSingle();
@@ -158,7 +158,7 @@ export async function loadFixtures(): Promise<QaFixtures> {
 
   if (!fixtures.grapeSlug) {
     const { data } = await supabase
-      .from("grapes")
+      .from("grapes_editorial")
       .select("slug")
       .is("deleted_at", null)
       .order("name_fr", { ascending: true })
@@ -168,7 +168,7 @@ export async function loadFixtures(): Promise<QaFixtures> {
 
   if (!fixtures.soilSlug) {
     const { data } = await supabase
-      .from("soil_types")
+      .from("soil_types_editorial")
       .select("slug")
       .eq("status", "published")
       .is("deleted_at", null)
@@ -179,7 +179,7 @@ export async function loadFixtures(): Promise<QaFixtures> {
 
   if (!fixtures.vinificationSlug) {
     const { data } = await supabase
-      .from("vinification_types")
+      .from("vinification_types_editorial")
       .select("slug")
       .is("deleted_at", null)
       .order("carousel_order", { ascending: true })

@@ -9,7 +9,7 @@ import type { AppellationFavoriteLabels } from "./appellation-favorite-button";
 import { AppellationFavoriteButton } from "./appellation-favorite-button";
 
 type AppellationCardProps = {
-  appellation: Appellation;
+  appellation: Pick<Appellation, "id" | "slug" | "name" | "area_hectares" | "status">;
   regionSlug: string;
   subregionSlug: string;
   locale: Locale;
@@ -28,6 +28,13 @@ export function AppellationCard({
   favoriteLabels,
 }: AppellationCardProps) {
   const name = appellation.name;
+  if (appellation.status !== "published") {
+    return (
+      <div className="rounded-xl border border-border bg-muted/40 p-5 text-muted-foreground">
+        <h2 className="font-heading text-base font-semibold">{name}</h2>
+      </div>
+    );
+  }
   const href = buildAopDetailHref(regionSlug, appellation.slug, {
     subregion: subregionSlug,
   });

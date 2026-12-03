@@ -44,7 +44,7 @@ export async function getFavoriteGrapesForUser(
 
   const ids = favs.map((f) => f.content_id);
   const { data: grapes, error: gError } = await supabase
-    .from("grapes")
+    .from("grapes_editorial")
     .select("id, slug, name_fr, name_en, type")
     .in("id", ids)
     .is("deleted_at", null);

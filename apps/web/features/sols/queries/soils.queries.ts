@@ -25,7 +25,7 @@ export async function getSoilCatalog() {
   const supabase = await createClient();
   const columns = "id, slug, name_fr, name_en, status, carousel_order";
   const list = (fields: string) => supabase
-    .from("soil_types")
+    .from("soil_types_editorial")
     .select(fields)
     .is("deleted_at", null)
     .order("carousel_order", { ascending: true, nullsFirst: false })
@@ -54,8 +54,8 @@ export async function getSoilDetailSections(soilId: string): Promise<SoilDetailS
 export async function getSoilBySlug(slug: string) {
   const supabase = await createClient();
   const { data, error } = await supabase
-    .from("soil_types")
-    .select(SOIL_COLUMNS)
+    .from("soil_types_editorial")
+    .select(`${SOIL_COLUMNS}, can_read_full`)
     .eq("slug", slug)
     .eq("status", "published")
     .is("deleted_at", null)
@@ -65,7 +65,7 @@ export async function getSoilBySlug(slug: string) {
     throw new Error(`Failed to fetch soil: ${error.message}`);
   }
 
-  return (data ?? null) as SoilType | null;
+  return (data ?? null) as (SoilType & { can_read_full: boolean }) | null;
 }
 
 export async function getRelatedSoilsForAppellation(
@@ -94,7 +94,7 @@ export async function getRelatedSoilsForAppellation(
   }
 
   const { data, error } = await supabase
-    .from("soil_types")
+    .from("soil_types_editorial")
     .select("id, slug, name_fr, is_premium")
     .in("id", soilIds)
     .eq("status", "published")
@@ -149,7 +149,7 @@ export async function getRelatedAopsForSoil(soilId: string): Promise<RelatedAop[
   }
 
   const aopsQuery = supabase
-    .from("aop")
+    .from("aop_editorial")
     .select("id, slug, name, status, published_at, deleted_at")
     .in("id", aopIds)
     .eq("status", "published")

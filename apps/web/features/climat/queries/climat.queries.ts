@@ -11,11 +11,13 @@ import type {
 const CLIMATE_COLUMNS =
   "id, slug, name_fr, name_en, color_hex, definition_fr, definition_en, characteristics_fr, characteristics_en, temperature_amplitude_fr, temperature_amplitude_en, rainfall_fr, rainfall_en, sunshine_fr, sunshine_en, frost_hail_risk_fr, frost_hail_risk_en, vine_wine_impact_fr, vine_wine_impact_en, carousel_order, is_premium, status, published_at, created_at, updated_at, deleted_at";
 
-export async function getPublishedClimates(): Promise<ClimateType[]> {
+export async function getPublishedClimates(): Promise<
+  Pick<ClimateType, "id" | "slug" | "name_fr" | "name_en" | "color_hex">[]
+> {
   const supabase = await createClient();
   const { data, error } = await supabase
-    .from("climate_types")
-    .select(CLIMATE_COLUMNS)
+    .from("climate_types_editorial")
+    .select("id, slug, name_fr, name_en, color_hex")
     .is("deleted_at", null)
     .eq("status", "published")
     .order("carousel_order", { ascending: true, nullsFirst: false });
@@ -24,16 +26,19 @@ export async function getPublishedClimates(): Promise<ClimateType[]> {
     throw new Error(`Failed to fetch climates: ${error.message}`);
   }
 
-  return (data ?? []) as ClimateType[];
+  return (data ?? []) as Pick<
+    ClimateType,
+    "id" | "slug" | "name_fr" | "name_en" | "color_hex"
+  >[];
 }
 
 export async function getClimateBySlug(
   slug: string,
-): Promise<ClimateType | null> {
+): Promise<(ClimateType & { can_read_full: boolean }) | null> {
   const supabase = await createClient();
   const { data, error } = await supabase
-    .from("climate_types")
-    .select(CLIMATE_COLUMNS)
+    .from("climate_types_editorial")
+    .select(`${CLIMATE_COLUMNS}, can_read_full`)
     .eq("slug", slug)
     .is("deleted_at", null)
     .eq("status", "published")
@@ -43,7 +48,7 @@ export async function getClimateBySlug(
     throw new Error(`Failed to fetch climate: ${error.message}`);
   }
 
-  return (data ?? null) as ClimateType | null;
+  return (data ?? null) as (ClimateType & { can_read_full: boolean }) | null;
 }
 
 export async function getClimateMapGeojson(): Promise<ClimateMapFeatureCollection> {
@@ -149,7 +154,7 @@ export async function getRelatedGrapesForClimate(
   if (grapeIds.length === 0) return [];
 
   const { data, error } = await supabase
-    .from("grapes")
+    .from("grapes_editorial")
     .select("id, slug, name_fr, name_en, type")
     .in("id", grapeIds)
     .is("deleted_at", null)
@@ -179,7 +184,7 @@ export async function getClimateProfileCopy(id: string): Promise<ClimateProfileC
 export async function getClimateProfilePosition(id: string) {
   const supabase = await createClient();
   const { data, error } = await supabase
-    .from("climate_types")
+    .from("climate_types_editorial")
     .select("id, slug")
     .is("deleted_at", null)
     .eq("status", "published")

@@ -41,7 +41,7 @@ export async function getFavoriteSoilsForUser(
 
   const ids = favs.map((f) => f.content_id);
   const { data: soils, error: sError } = await supabase
-    .from("soil_types")
+    .from("soil_types_editorial")
     .select("id, slug, name_fr")
     .in("id", ids)
     .eq("status", "published")

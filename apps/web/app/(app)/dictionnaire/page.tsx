@@ -22,7 +22,6 @@ export default async function DictionnairePage() {
   const favoritedIds = user
     ? [...(await getDictionaryTermFavoriteIds(user.id))]
     : [];
-  const userPlan = user?.plan === "premium" ? "premium" : "free";
 
   return (
     <div className="flex flex-col gap-8 pb-8">
@@ -46,7 +45,6 @@ export default async function DictionnairePage() {
         }}
         favoritedIds={favoritedIds}
         isLoggedIn={!!user}
-        userPlan={userPlan}
       />
     </div>
   );

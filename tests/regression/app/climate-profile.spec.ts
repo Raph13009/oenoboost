@@ -7,8 +7,8 @@ test("the oceanic profile renders with the appropriate access and links back to 
 }) => {
   test.skip(!hasSupabaseEnv(), "Requires Supabase env");
   const { data: climate, error } = await getSupabaseAnon()
-    .from("climate_types")
-    .select("id, is_premium, definition_fr")
+    .from("climate_types_editorial")
+    .select("id, is_premium, can_read_full")
     .eq("slug", "oceanique")
     .eq("status", "published")
     .is("deleted_at", null)
@@ -23,11 +23,10 @@ test("the oceanic profile renders with the appropriate access and links back to 
   await page.goto("/climat/oceanique", { waitUntil: "domcontentloaded" });
   await expect(page.getByRole("heading", { name: "Climat océanique", level: 1, exact: true })).toBeVisible();
 
-  if (climate.is_premium) {
+  if (!climate.can_read_full) {
     await expect(page.getByRole("button", { name: "Débloquer la fiche complète" })).toBeVisible();
     await expect(page.locator(".climate-characteristics")).toHaveCount(0);
   } else {
-    if (climate.definition_fr) await expect(page.locator(".climate-definition")).toBeVisible();
     await expect(page.locator(".climate-regions-and-impact")).toBeVisible();
     await expect(page.locator(".climate-profile-grapes")).toBeVisible();
   }

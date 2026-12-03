@@ -36,6 +36,7 @@ type AppellationDetailProps = {
   };
   favoriteLabels?: AppellationFavoriteLabels;
   userPlan: "free" | "premium";
+  locked: boolean;
   relatedSoils?: RelatedSoil[];
   relatedGrapes?: RelatedGrape[];
   dgcChildren?: DgcChildSummary[];
@@ -147,6 +148,7 @@ export function AppellationDetail({
   favorite,
   favoriteLabels,
   userPlan,
+  locked,
   relatedSoils = [],
   relatedGrapes = [],
   dgcChildren = [],
@@ -165,7 +167,6 @@ export function AppellationDetail({
   const soils = getContent(appellation, "soils_description", locale);
   const climate = getContent(appellation, "climate", locale).trim();
   const showClimate = climate.length > 0;
-  const locked = appellation.is_premium && userPlan !== "premium";
 
   const grapeColorGroups = groupPublicGrapesByColor(
     relatedGrapes,
@@ -460,8 +461,8 @@ export function AppellationDetail({
       {header}
       {freePreview}
       {locked ? (
-        <PremiumGate isPremium={appellation.is_premium} userPlan={userPlan}>
-          {fullBody}
+        <PremiumGate isPremium userPlan="free" variant="inline">
+          {null}
         </PremiumGate>
       ) : (
         fullBody

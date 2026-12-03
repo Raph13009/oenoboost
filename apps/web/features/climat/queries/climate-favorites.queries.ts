@@ -38,7 +38,7 @@ export async function getFavoriteClimatesForUser(
 
   const ids = favs.map((f) => f.content_id);
   const { data: climates, error } = await supabase
-    .from("climate_types")
+    .from("climate_types_editorial")
     .select("id, slug, name_fr, name_en, color_hex")
     .in("id", ids)
     .is("deleted_at", null);

@@ -47,21 +47,23 @@ export function PremiumGate({
     return (
       <>
         <div className="space-y-3">
-          <div className="relative overflow-hidden rounded-lg border border-border/40 bg-muted/15">
-            <div
-              className={cn(
-                "max-h-48 overflow-hidden transition duration-300 ease-out motion-reduce:transition-none md:max-h-56",
-                blurPreviewClass,
-              )}
-              aria-hidden="true"
-            >
-              {children}
+          {children != null && (
+            <div className="relative overflow-hidden rounded-lg border border-border/40 bg-muted/15">
+              <div
+                className={cn(
+                  "max-h-48 overflow-hidden transition duration-300 ease-out motion-reduce:transition-none md:max-h-56",
+                  blurPreviewClass,
+                )}
+                aria-hidden="true"
+              >
+                {children}
+              </div>
+              <div
+                className="pointer-events-none absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-background from-40% via-background/70 to-transparent"
+                aria-hidden
+              />
             </div>
-            <div
-              className="pointer-events-none absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-background from-40% via-background/70 to-transparent"
-              aria-hidden
-            />
-          </div>
+          )}
 
           <div className="rounded-lg border border-border/60 bg-muted/25 px-4 py-3 shadow-sm">
             {inlineLockedTitle ? (

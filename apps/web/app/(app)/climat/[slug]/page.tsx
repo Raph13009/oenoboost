@@ -32,7 +32,7 @@ export default async function ClimateDetailPage({
   if (!climate) notFound();
 
   const user = await getCurrentUser();
-  const locked = climate.is_premium && user?.plan !== "premium";
+  const locked = !climate.can_read_full;
   const [relatedRegions, relatedGrapes, initialFavorited, copy, position] = await Promise.all([
     locked ? [] : getRelatedRegionsForClimate(climate.id),
     locked ? [] : getRelatedGrapesForClimate(climate.id),

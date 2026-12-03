@@ -62,7 +62,7 @@ const defaultCards: Record<Locale, Record<string, [string, string]>> = {
 };
 
 export function getClimateCatalog(
-  climates: ClimateType[],
+  climates: Pick<ClimateType, "id" | "slug" | "name_fr" | "name_en" | "color_hex">[],
   locale: Locale,
   copy: Partial<Record<Locale, Record<string, string>>>,
 ) {

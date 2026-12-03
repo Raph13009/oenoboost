@@ -751,3 +751,713 @@ CREATE POLICY tasting_sheets_account_read ON public.tasting_sheets
 DROP POLICY IF EXISTS tasting_sheets_account_create ON public.tasting_sheets;
 CREATE POLICY tasting_sheets_account_create ON public.tasting_sheets
   FOR INSERT TO authenticated WITH CHECK (user_id = (SELECT auth.uid()));
+
+-- Editorial access (issue #51).
+-- Install the access-controlled read models before switching application traffic.
+CREATE OR REPLACE FUNCTION public.has_editorial_premium_access()
+RETURNS boolean
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = ''
+AS $$
+  SELECT EXISTS (
+    SELECT 1
+    FROM public.users AS member
+    WHERE member.id = (SELECT auth.uid())
+      AND member.deleted_at IS NULL
+      AND member.plan = 'premium'
+  );
+$$;
+
+REVOKE ALL ON FUNCTION public.has_editorial_premium_access() FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.has_editorial_premium_access() TO anon, authenticated;
+
+CREATE OR REPLACE VIEW public.aop_editorial
+WITH (security_barrier = true) AS
+WITH viewer AS MATERIALIZED (SELECT public.has_editorial_premium_access() AS premium)
+SELECT
+  fiche.id,
+  fiche.slug,
+  fiche.name,
+  CASE WHEN fiche.status = 'published' THEN fiche.area_hectares END AS area_hectares,
+  CASE WHEN fiche.status = 'published' THEN fiche.recognition_year END AS recognition_year,
+  CASE WHEN fiche.status = 'published' THEN fiche.production_volume_hl END AS production_volume_hl,
+  fiche.is_grand_cru,
+  CASE WHEN fiche.status = 'published' THEN fiche.wine_pct_red END AS wine_pct_red,
+  CASE WHEN fiche.status = 'published' THEN fiche.wine_pct_rose END AS wine_pct_rose,
+  CASE WHEN fiche.status = 'published' THEN fiche.wine_pct_white END AS wine_pct_white,
+  CASE WHEN fiche.status = 'published' THEN fiche.wine_pct_sparkling END AS wine_pct_sparkling,
+  CASE WHEN fiche.status = 'published' THEN fiche.wine_pct_liqueur END AS wine_pct_liqueur,
+  fiche.is_premium,
+  fiche.status,
+  fiche.published_at,
+  fiche.created_at,
+  fiche.updated_at,
+  fiche.deleted_at,
+  (fiche.is_premium IS NOT TRUE OR viewer.premium) AND fiche.status = 'published' AS can_read_full,
+  CASE WHEN fiche.status = 'published' AND (fiche.is_premium IS NOT TRUE OR viewer.premium) THEN fiche.producer_count END AS producer_count,
+  CASE WHEN fiche.status = 'published' AND (fiche.is_premium IS NOT TRUE OR viewer.premium) THEN fiche.price_range_min_eur END AS price_range_min_eur,
+  CASE WHEN fiche.status = 'published' AND (fiche.is_premium IS NOT TRUE OR viewer.premium) THEN fiche.price_range_max_eur END AS price_range_max_eur,
+  CASE WHEN fiche.status = 'published' AND (fiche.is_premium IS NOT TRUE OR viewer.premium) THEN fiche.history_fr END AS history_fr,
+  CASE WHEN fiche.status = 'published' AND (fiche.is_premium IS NOT TRUE OR viewer.premium) THEN fiche.history_en END AS history_en,
+  CASE WHEN fiche.status = 'published' AND (fiche.is_premium IS NOT TRUE OR viewer.premium) THEN fiche.colors_grapes_fr END AS colors_grapes_fr,
+  CASE WHEN fiche.status = 'published' AND (fiche.is_premium IS NOT TRUE OR viewer.premium) THEN fiche.colors_grapes_en END AS colors_grapes_en,
+  CASE WHEN fiche.status = 'published' AND (fiche.is_premium IS NOT TRUE OR viewer.premium) THEN fiche.soils_description_fr END AS soils_description_fr,
+  CASE WHEN fiche.status = 'published' AND (fiche.is_premium IS NOT TRUE OR viewer.premium) THEN fiche.soils_description_en END AS soils_description_en,
+  CASE WHEN fiche.status = 'published' AND (fiche.is_premium IS NOT TRUE OR viewer.premium) THEN fiche.climate_fr END AS climate_fr,
+  CASE WHEN fiche.status = 'published' AND (fiche.is_premium IS NOT TRUE OR viewer.premium) THEN fiche.climate_en END AS climate_en
+FROM public.aop AS fiche CROSS JOIN viewer
+WHERE fiche.deleted_at IS NULL;
+
+REVOKE ALL ON public.aop_editorial FROM PUBLIC, anon, authenticated;
+GRANT SELECT ON public.aop_editorial TO anon, authenticated;
+
+CREATE OR REPLACE VIEW public.grapes_editorial
+WITH (security_barrier = true) AS
+WITH viewer AS MATERIALIZED (SELECT public.has_editorial_premium_access() AS premium)
+SELECT
+  fiche.id,
+  fiche.slug,
+  fiche.name_fr,
+  fiche.name_en,
+  fiche.type,
+  CASE WHEN fiche.status = 'published' THEN fiche.radar_acidity END AS radar_acidity,
+  CASE WHEN fiche.status = 'published' THEN fiche.radar_body END AS radar_body,
+  CASE WHEN fiche.status = 'published' THEN fiche.radar_aromatic_intensity END AS radar_aromatic_intensity,
+  CASE WHEN fiche.status = 'published' THEN fiche.radar_tannins END AS radar_tannins,
+  CASE WHEN fiche.status = 'published' THEN fiche.radar_alcohol_potential END AS radar_alcohol_potential,
+  fiche.is_premium,
+  fiche.status,
+  fiche.published_at,
+  fiche.created_at,
+  fiche.updated_at,
+  fiche.deleted_at,
+  (fiche.is_premium IS NOT TRUE OR viewer.premium) AND fiche.status = 'published' AS can_read_full,
+  CASE WHEN fiche.status = 'published' AND (fiche.is_premium IS NOT TRUE OR viewer.premium) THEN fiche.origin_country END AS origin_country,
+  CASE WHEN fiche.status = 'published' AND (fiche.is_premium IS NOT TRUE OR viewer.premium) THEN fiche.origin_region_fr END AS origin_region_fr,
+  CASE WHEN fiche.status = 'published' AND (fiche.is_premium IS NOT TRUE OR viewer.premium) THEN fiche.origin_region_en END AS origin_region_en,
+  CASE WHEN fiche.status = 'published' AND (fiche.is_premium IS NOT TRUE OR viewer.premium) THEN fiche.origin_latitude END AS origin_latitude,
+  CASE WHEN fiche.status = 'published' AND (fiche.is_premium IS NOT TRUE OR viewer.premium) THEN fiche.origin_longitude END AS origin_longitude,
+  CASE WHEN fiche.status = 'published' AND (fiche.is_premium IS NOT TRUE OR viewer.premium) THEN fiche.history_fr END AS history_fr,
+  CASE WHEN fiche.status = 'published' AND (fiche.is_premium IS NOT TRUE OR viewer.premium) THEN fiche.history_en END AS history_en,
+  CASE WHEN fiche.status = 'published' AND (fiche.is_premium IS NOT TRUE OR viewer.premium) THEN fiche.crossings_fr END AS crossings_fr,
+  CASE WHEN fiche.status = 'published' AND (fiche.is_premium IS NOT TRUE OR viewer.premium) THEN fiche.crossings_en END AS crossings_en,
+  CASE WHEN fiche.status = 'published' AND (fiche.is_premium IS NOT TRUE OR viewer.premium) THEN fiche.production_regions_fr END AS production_regions_fr,
+  CASE WHEN fiche.status = 'published' AND (fiche.is_premium IS NOT TRUE OR viewer.premium) THEN fiche.production_regions_en END AS production_regions_en,
+  CASE WHEN fiche.status = 'published' AND (fiche.is_premium IS NOT TRUE OR viewer.premium) THEN fiche.production_countries END AS production_countries,
+  CASE WHEN fiche.status = 'published' AND (fiche.is_premium IS NOT TRUE OR viewer.premium) THEN fiche.viticultural_traits_fr END AS viticultural_traits_fr,
+  CASE WHEN fiche.status = 'published' AND (fiche.is_premium IS NOT TRUE OR viewer.premium) THEN fiche.viticultural_traits_en END AS viticultural_traits_en,
+  CASE WHEN fiche.status = 'published' AND (fiche.is_premium IS NOT TRUE OR viewer.premium) THEN fiche.tasting_traits_fr END AS tasting_traits_fr,
+  CASE WHEN fiche.status = 'published' AND (fiche.is_premium IS NOT TRUE OR viewer.premium) THEN fiche.tasting_traits_en END AS tasting_traits_en,
+  CASE WHEN fiche.status = 'published' AND (fiche.is_premium IS NOT TRUE OR viewer.premium) THEN fiche.emblematic_wines_fr END AS emblematic_wines_fr,
+  CASE WHEN fiche.status = 'published' AND (fiche.is_premium IS NOT TRUE OR viewer.premium) THEN fiche.emblematic_wines_en END AS emblematic_wines_en,
+  CASE WHEN fiche.status = 'published' THEN fiche.profile_copy_fr END AS profile_copy_fr,
+  CASE WHEN fiche.status = 'published' THEN fiche.profile_copy_en END AS profile_copy_en
+FROM public.grapes AS fiche CROSS JOIN viewer
+WHERE fiche.deleted_at IS NULL;
+
+REVOKE ALL ON public.grapes_editorial FROM PUBLIC, anon, authenticated;
+GRANT SELECT ON public.grapes_editorial TO anon, authenticated;
+
+CREATE OR REPLACE VIEW public.soil_types_editorial
+WITH (security_barrier = true) AS
+WITH viewer AS MATERIALIZED (SELECT public.has_editorial_premium_access() AS premium)
+SELECT
+  fiche.id,
+  fiche.slug,
+  fiche.name_fr,
+  fiche.name_en,
+  fiche.carousel_order,
+  fiche.is_premium,
+  fiche.status,
+  fiche.published_at,
+  fiche.created_at,
+  fiche.updated_at,
+  fiche.deleted_at,
+  (fiche.is_premium IS NOT TRUE OR viewer.premium) AND fiche.status = 'published' AS can_read_full,
+  CASE WHEN fiche.status = 'published' AND (fiche.is_premium IS NOT TRUE OR viewer.premium) THEN fiche.geological_origin_fr END AS geological_origin_fr,
+  CASE WHEN fiche.status = 'published' AND (fiche.is_premium IS NOT TRUE OR viewer.premium) THEN fiche.geological_origin_en END AS geological_origin_en,
+  CASE WHEN fiche.status = 'published' AND (fiche.is_premium IS NOT TRUE OR viewer.premium) THEN fiche.regions_fr END AS regions_fr,
+  CASE WHEN fiche.status = 'published' AND (fiche.is_premium IS NOT TRUE OR viewer.premium) THEN fiche.regions_en END AS regions_en,
+  CASE WHEN fiche.status = 'published' AND (fiche.is_premium IS NOT TRUE OR viewer.premium) THEN fiche.mineral_composition_fr END AS mineral_composition_fr,
+  CASE WHEN fiche.status = 'published' AND (fiche.is_premium IS NOT TRUE OR viewer.premium) THEN fiche.mineral_composition_en END AS mineral_composition_en,
+  CASE WHEN fiche.status = 'published' AND (fiche.is_premium IS NOT TRUE OR viewer.premium) THEN fiche.wine_influence_fr END AS wine_influence_fr,
+  CASE WHEN fiche.status = 'published' AND (fiche.is_premium IS NOT TRUE OR viewer.premium) THEN fiche.wine_influence_en END AS wine_influence_en,
+  CASE WHEN fiche.status = 'published' AND (fiche.is_premium IS NOT TRUE OR viewer.premium) THEN fiche.photo_url END AS photo_url,
+  CASE WHEN fiche.status = 'published' AND (fiche.is_premium IS NOT TRUE OR viewer.premium) THEN fiche.catalog_summary_fr END AS catalog_summary_fr,
+  CASE WHEN fiche.status = 'published' AND (fiche.is_premium IS NOT TRUE OR viewer.premium) THEN fiche.catalog_summary_en END AS catalog_summary_en
+FROM public.soil_types AS fiche CROSS JOIN viewer
+WHERE fiche.deleted_at IS NULL;
+
+REVOKE ALL ON public.soil_types_editorial FROM PUBLIC, anon, authenticated;
+GRANT SELECT ON public.soil_types_editorial TO anon, authenticated;
+
+CREATE OR REPLACE VIEW public.climate_types_editorial
+WITH (security_barrier = true) AS
+WITH viewer AS MATERIALIZED (SELECT public.has_editorial_premium_access() AS premium)
+SELECT
+  fiche.id,
+  fiche.slug,
+  fiche.name_fr,
+  fiche.name_en,
+  fiche.carousel_order,
+  fiche.color_hex,
+  fiche.is_premium,
+  fiche.status,
+  fiche.published_at,
+  fiche.created_at,
+  fiche.updated_at,
+  fiche.deleted_at,
+  (fiche.is_premium IS NOT TRUE OR viewer.premium) AND fiche.status = 'published' AS can_read_full,
+  CASE WHEN fiche.status = 'published' AND (fiche.is_premium IS NOT TRUE OR viewer.premium) THEN fiche.definition_fr END AS definition_fr,
+  CASE WHEN fiche.status = 'published' AND (fiche.is_premium IS NOT TRUE OR viewer.premium) THEN fiche.definition_en END AS definition_en,
+  CASE WHEN fiche.status = 'published' AND (fiche.is_premium IS NOT TRUE OR viewer.premium) THEN fiche.characteristics_fr END AS characteristics_fr,
+  CASE WHEN fiche.status = 'published' AND (fiche.is_premium IS NOT TRUE OR viewer.premium) THEN fiche.characteristics_en END AS characteristics_en,
+  CASE WHEN fiche.status = 'published' AND (fiche.is_premium IS NOT TRUE OR viewer.premium) THEN fiche.temperature_amplitude_fr END AS temperature_amplitude_fr,
+  CASE WHEN fiche.status = 'published' AND (fiche.is_premium IS NOT TRUE OR viewer.premium) THEN fiche.temperature_amplitude_en END AS temperature_amplitude_en,
+  CASE WHEN fiche.status = 'published' AND (fiche.is_premium IS NOT TRUE OR viewer.premium) THEN fiche.rainfall_fr END AS rainfall_fr,
+  CASE WHEN fiche.status = 'published' AND (fiche.is_premium IS NOT TRUE OR viewer.premium) THEN fiche.rainfall_en END AS rainfall_en,
+  CASE WHEN fiche.status = 'published' AND (fiche.is_premium IS NOT TRUE OR viewer.premium) THEN fiche.sunshine_fr END AS sunshine_fr,
+  CASE WHEN fiche.status = 'published' AND (fiche.is_premium IS NOT TRUE OR viewer.premium) THEN fiche.sunshine_en END AS sunshine_en,
+  CASE WHEN fiche.status = 'published' AND (fiche.is_premium IS NOT TRUE OR viewer.premium) THEN fiche.frost_hail_risk_fr END AS frost_hail_risk_fr,
+  CASE WHEN fiche.status = 'published' AND (fiche.is_premium IS NOT TRUE OR viewer.premium) THEN fiche.frost_hail_risk_en END AS frost_hail_risk_en,
+  CASE WHEN fiche.status = 'published' AND (fiche.is_premium IS NOT TRUE OR viewer.premium) THEN fiche.vine_wine_impact_fr END AS vine_wine_impact_fr,
+  CASE WHEN fiche.status = 'published' AND (fiche.is_premium IS NOT TRUE OR viewer.premium) THEN fiche.vine_wine_impact_en END AS vine_wine_impact_en
+FROM public.climate_types AS fiche CROSS JOIN viewer
+WHERE fiche.deleted_at IS NULL
+  AND fiche.status = 'published';
+
+REVOKE ALL ON public.climate_types_editorial FROM PUBLIC, anon, authenticated;
+GRANT SELECT ON public.climate_types_editorial TO anon, authenticated;
+
+CREATE OR REPLACE VIEW public.vinification_types_editorial
+WITH (security_barrier = true) AS
+WITH viewer AS MATERIALIZED (SELECT public.has_editorial_premium_access() AS premium)
+SELECT
+  fiche.id,
+  fiche.slug,
+  fiche.name_fr,
+  fiche.name_en,
+  fiche.illustration_url,
+  fiche.carousel_order,
+  fiche.tagline_fr,
+  fiche.tagline_en,
+  fiche.blurb_fr,
+  fiche.blurb_en,
+  fiche.accent_tone,
+  fiche.is_coming_soon,
+  fiche.show_on_hub,
+  fiche.is_premium,
+  fiche.status,
+  fiche.published_at,
+  fiche.created_at,
+  fiche.updated_at,
+  fiche.deleted_at,
+  (fiche.is_premium IS NOT TRUE OR viewer.premium) AND fiche.status = 'published' AS can_read_full,
+  CASE WHEN fiche.status = 'published' AND (fiche.is_premium IS NOT TRUE OR viewer.premium) THEN fiche.hero_title_fr END AS hero_title_fr,
+  CASE WHEN fiche.status = 'published' AND (fiche.is_premium IS NOT TRUE OR viewer.premium) THEN fiche.hero_title_en END AS hero_title_en,
+  CASE WHEN fiche.status = 'published' AND (fiche.is_premium IS NOT TRUE OR viewer.premium) THEN fiche.reading_minutes END AS reading_minutes,
+  CASE WHEN fiche.status = 'published' AND (fiche.is_premium IS NOT TRUE OR viewer.premium) THEN fiche.level_label_fr END AS level_label_fr,
+  CASE WHEN fiche.status = 'published' AND (fiche.is_premium IS NOT TRUE OR viewer.premium) THEN fiche.level_label_en END AS level_label_en
+FROM public.vinification_types AS fiche CROSS JOIN viewer
+WHERE fiche.deleted_at IS NULL
+  AND fiche.status = 'published';
+
+REVOKE ALL ON public.vinification_types_editorial FROM PUBLIC, anon, authenticated;
+GRANT SELECT ON public.vinification_types_editorial TO anon, authenticated;
+
+CREATE OR REPLACE VIEW public.dictionary_terms_editorial
+WITH (security_barrier = true) AS
+WITH viewer AS MATERIALIZED (SELECT public.has_editorial_premium_access() AS premium)
+SELECT
+  fiche.id,
+  fiche.slug,
+  fiche.term_fr,
+  fiche.term_en,
+  fiche.is_word_of_day,
+  fiche.free_order,
+  fiche.is_premium,
+  fiche.status,
+  fiche.published_at,
+  fiche.created_at,
+  fiche.updated_at,
+  fiche.deleted_at,
+  (fiche.is_premium IS NOT TRUE OR viewer.premium) AND fiche.status = 'published' AS can_read_full,
+  CASE WHEN fiche.status = 'published' AND (fiche.is_premium IS NOT TRUE OR viewer.premium) THEN fiche.definition_fr END AS definition_fr,
+  CASE WHEN fiche.status = 'published' AND (fiche.is_premium IS NOT TRUE OR viewer.premium) THEN fiche.definition_en END AS definition_en,
+  CASE WHEN fiche.status = 'published' AND (fiche.is_premium IS NOT TRUE OR viewer.premium) THEN fiche.examples_fr END AS examples_fr,
+  CASE WHEN fiche.status = 'published' AND (fiche.is_premium IS NOT TRUE OR viewer.premium) THEN fiche.examples_en END AS examples_en,
+  CASE WHEN fiche.status = 'published' AND (fiche.is_premium IS NOT TRUE OR viewer.premium) THEN fiche.etymology_fr END AS etymology_fr,
+  CASE WHEN fiche.status = 'published' AND (fiche.is_premium IS NOT TRUE OR viewer.premium) THEN fiche.etymology_en END AS etymology_en,
+  CASE WHEN fiche.status = 'published' AND (fiche.is_premium IS NOT TRUE OR viewer.premium) THEN fiche.related_modules END AS related_modules
+FROM public.dictionary_terms AS fiche CROSS JOIN viewer
+WHERE fiche.deleted_at IS NULL
+  AND fiche.status = 'published';
+
+REVOKE ALL ON public.dictionary_terms_editorial FROM PUBLIC, anon, authenticated;
+GRANT SELECT ON public.dictionary_terms_editorial TO anon, authenticated;
+
+-- DGC route links stay public. Editorial explanations belong to the parent dossier.
+CREATE OR REPLACE VIEW public.aop_dgc_editorial
+WITH (security_barrier = true) AS
+SELECT link.parent_aop_id, child.id, child.slug, child.name, child.area_hectares,
+       link.explanation_fr, link.explanation_en, link.sort_order
+FROM public.aop_dgc_link AS link
+JOIN public.aop AS parent ON parent.id = link.parent_aop_id
+JOIN public.aop AS child ON child.id = link.child_aop_id
+WHERE parent.status = 'published' AND parent.deleted_at IS NULL
+  AND child.status = 'published' AND child.deleted_at IS NULL
+  AND (parent.is_premium IS NOT TRUE OR (SELECT public.has_editorial_premium_access()));
+
+REVOKE ALL ON public.aop_dgc_editorial FROM PUBLIC, anon, authenticated;
+GRANT SELECT ON public.aop_dgc_editorial TO anon, authenticated;
+
+-- Apply after the application uses the access-controlled read models.
+REVOKE SELECT, INSERT, UPDATE, DELETE, TRUNCATE, REFERENCES, TRIGGER
+  ON public.aop FROM PUBLIC, anon, authenticated;
+GRANT SELECT (id, slug, name, area_hectares, recognition_year, production_volume_hl, is_grand_cru, wine_pct_red, wine_pct_rose, wine_pct_white, wine_pct_sparkling, wine_pct_liqueur, is_premium, status, published_at, created_at, updated_at, deleted_at)
+  ON public.aop TO anon, authenticated;
+
+ALTER TABLE public.aop ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS editorial_published_source ON public.aop;
+CREATE POLICY editorial_published_source ON public.aop
+  AS RESTRICTIVE FOR SELECT TO anon, authenticated
+  USING (status = 'published' AND deleted_at IS NULL);
+
+REVOKE SELECT, INSERT, UPDATE, DELETE, TRUNCATE, REFERENCES, TRIGGER
+  ON public.grapes FROM PUBLIC, anon, authenticated;
+GRANT SELECT (id, slug, name_fr, name_en, type, radar_acidity, radar_body, radar_aromatic_intensity, radar_tannins, radar_alcohol_potential, is_premium, status, published_at, created_at, updated_at, deleted_at)
+  ON public.grapes TO anon, authenticated;
+
+ALTER TABLE public.grapes ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS editorial_published_source ON public.grapes;
+CREATE POLICY editorial_published_source ON public.grapes
+  FOR SELECT TO anon, authenticated
+  USING (status = 'published' AND deleted_at IS NULL);
+
+REVOKE SELECT, INSERT, UPDATE, DELETE, TRUNCATE, REFERENCES, TRIGGER
+  ON public.soil_types FROM PUBLIC, anon, authenticated;
+GRANT SELECT (id, slug, name_fr, name_en, carousel_order, is_premium, status, published_at, created_at, updated_at, deleted_at)
+  ON public.soil_types TO anon, authenticated;
+
+ALTER TABLE public.soil_types ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS editorial_published_source ON public.soil_types;
+CREATE POLICY editorial_published_source ON public.soil_types
+  FOR SELECT TO anon, authenticated
+  USING (status = 'published' AND deleted_at IS NULL);
+
+REVOKE SELECT, INSERT, UPDATE, DELETE, TRUNCATE, REFERENCES, TRIGGER
+  ON public.climate_types FROM PUBLIC, anon, authenticated;
+GRANT SELECT (id, slug, name_fr, name_en, carousel_order, color_hex, is_premium, status, published_at, created_at, updated_at, deleted_at)
+  ON public.climate_types TO anon, authenticated;
+
+ALTER TABLE public.climate_types ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS editorial_published_source ON public.climate_types;
+CREATE POLICY editorial_published_source ON public.climate_types
+  FOR SELECT TO anon, authenticated
+  USING (status = 'published' AND deleted_at IS NULL);
+
+REVOKE SELECT, INSERT, UPDATE, DELETE, TRUNCATE, REFERENCES, TRIGGER
+  ON public.vinification_types FROM PUBLIC, anon, authenticated;
+GRANT SELECT (id, slug, name_fr, name_en, illustration_url, carousel_order, tagline_fr, tagline_en, blurb_fr, blurb_en, accent_tone, is_coming_soon, show_on_hub, is_premium, status, published_at, created_at, updated_at, deleted_at)
+  ON public.vinification_types TO anon, authenticated;
+
+ALTER TABLE public.vinification_types ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS editorial_published_source ON public.vinification_types;
+CREATE POLICY editorial_published_source ON public.vinification_types
+  FOR SELECT TO anon, authenticated
+  USING (status = 'published' AND deleted_at IS NULL);
+
+REVOKE SELECT, INSERT, UPDATE, DELETE, TRUNCATE, REFERENCES, TRIGGER
+  ON public.dictionary_terms FROM PUBLIC, anon, authenticated;
+GRANT SELECT (id, slug, term_fr, term_en, is_word_of_day, free_order, is_premium, status, published_at, created_at, updated_at, deleted_at)
+  ON public.dictionary_terms TO anon, authenticated;
+
+ALTER TABLE public.dictionary_terms ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS editorial_published_source ON public.dictionary_terms;
+CREATE POLICY editorial_published_source ON public.dictionary_terms
+  FOR SELECT TO anon, authenticated
+  USING (status = 'published' AND deleted_at IS NULL);
+
+REVOKE SELECT, INSERT, UPDATE, DELETE, TRUNCATE, REFERENCES, TRIGGER
+  ON public.aop_dgc_link FROM PUBLIC, anon, authenticated;
+GRANT SELECT (parent_aop_id, child_aop_id)
+  ON public.aop_dgc_link TO anon, authenticated;
+
+ALTER TABLE public.aop_grape_link ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS editorial_relationship_read ON public.aop_grape_link;
+CREATE POLICY editorial_relationship_read ON public.aop_grape_link
+  AS RESTRICTIVE FOR SELECT TO anon, authenticated USING (
+    EXISTS (
+      SELECT 1 FROM public.aop AS fiche
+      WHERE fiche.id = aop_id
+        AND fiche.status = 'published' AND fiche.deleted_at IS NULL
+        AND (fiche.is_premium IS NOT TRUE OR (SELECT public.has_editorial_premium_access()))
+    ) AND EXISTS (
+      SELECT 1 FROM public.grapes AS fiche
+      WHERE fiche.id = grape_id
+        AND fiche.status = 'published' AND fiche.deleted_at IS NULL
+    )
+  );
+
+ALTER TABLE public.grape_emblematic_aop_link ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS editorial_relationship_read ON public.grape_emblematic_aop_link;
+CREATE POLICY editorial_relationship_read ON public.grape_emblematic_aop_link
+  AS RESTRICTIVE FOR SELECT TO anon, authenticated USING (
+    EXISTS (
+      SELECT 1 FROM public.grapes AS fiche
+      WHERE fiche.id = grape_id
+        AND fiche.status = 'published' AND fiche.deleted_at IS NULL
+        AND (fiche.is_premium IS NOT TRUE OR (SELECT public.has_editorial_premium_access()))
+    ) AND EXISTS (
+      SELECT 1 FROM public.aop AS fiche
+      WHERE fiche.id = aop_id
+        AND fiche.status = 'published' AND fiche.deleted_at IS NULL
+    )
+  );
+
+ALTER TABLE public.climate_grape_link ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS editorial_relationship_read ON public.climate_grape_link;
+CREATE POLICY editorial_relationship_read ON public.climate_grape_link
+  AS RESTRICTIVE FOR SELECT TO anon, authenticated USING (
+    EXISTS (
+      SELECT 1 FROM public.climate_types AS fiche
+      WHERE fiche.id = climate_id
+        AND fiche.status = 'published' AND fiche.deleted_at IS NULL
+        AND (fiche.is_premium IS NOT TRUE OR (SELECT public.has_editorial_premium_access()))
+    ) AND EXISTS (
+      SELECT 1 FROM public.grapes AS fiche
+      WHERE fiche.id = grape_id
+        AND fiche.status = 'published' AND fiche.deleted_at IS NULL
+    )
+  );
+
+ALTER TABLE public.aop_soil_link ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS editorial_relationship_read ON public.aop_soil_link;
+CREATE POLICY editorial_relationship_read ON public.aop_soil_link
+  AS RESTRICTIVE FOR SELECT TO anon, authenticated USING (
+    (EXISTS (
+      SELECT 1 FROM public.aop AS fiche
+      WHERE fiche.id = aop_id
+        AND fiche.status = 'published' AND fiche.deleted_at IS NULL
+        AND (fiche.is_premium IS NOT TRUE OR (SELECT public.has_editorial_premium_access()))
+    ) AND EXISTS (
+      SELECT 1 FROM public.soil_types AS fiche
+      WHERE fiche.id = soil_type_id
+        AND fiche.status = 'published' AND fiche.deleted_at IS NULL
+    )) OR (EXISTS (
+      SELECT 1 FROM public.soil_types AS fiche
+      WHERE fiche.id = soil_type_id
+        AND fiche.status = 'published' AND fiche.deleted_at IS NULL
+        AND (fiche.is_premium IS NOT TRUE OR (SELECT public.has_editorial_premium_access()))
+    ) AND EXISTS (
+      SELECT 1 FROM public.aop AS fiche
+      WHERE fiche.id = aop_id
+        AND fiche.status = 'published' AND fiche.deleted_at IS NULL
+    ))
+  );
+
+DROP POLICY IF EXISTS editorial_relationship_available ON public.aop_grape_link;
+CREATE POLICY editorial_relationship_available ON public.aop_grape_link
+  FOR SELECT TO anon, authenticated USING (true);
+
+DROP POLICY IF EXISTS editorial_relationship_available ON public.grape_emblematic_aop_link;
+CREATE POLICY editorial_relationship_available ON public.grape_emblematic_aop_link
+  FOR SELECT TO anon, authenticated USING (true);
+
+DROP POLICY IF EXISTS editorial_relationship_available ON public.climate_grape_link;
+CREATE POLICY editorial_relationship_available ON public.climate_grape_link
+  FOR SELECT TO anon, authenticated USING (true);
+
+DROP POLICY IF EXISTS editorial_relationship_available ON public.aop_soil_link;
+CREATE POLICY editorial_relationship_available ON public.aop_soil_link
+  FOR SELECT TO anon, authenticated USING (true);
+
+-- 20261203202200_editorial_postgrest_grants
+-- PostgREST needs table-level SELECT. Keep sensitive bodies revoked at column level
+-- so base-table reads cannot bypass *_editorial views.
+
+GRANT SELECT ON public.aop TO anon, authenticated;
+REVOKE SELECT (
+  producer_count,
+  price_range_min_eur,
+  price_range_max_eur,
+  history_fr,
+  history_en,
+  colors_grapes_fr,
+  colors_grapes_en,
+  soils_description_fr,
+  soils_description_en,
+  climate_fr,
+  climate_en
+) ON public.aop FROM anon, authenticated;
+
+GRANT SELECT ON public.grapes TO anon, authenticated;
+REVOKE SELECT (
+  origin_country,
+  origin_region_fr,
+  origin_region_en,
+  origin_latitude,
+  origin_longitude,
+  history_fr,
+  history_en,
+  crossings_fr,
+  crossings_en,
+  production_regions_fr,
+  production_regions_en,
+  production_countries,
+  viticultural_traits_fr,
+  viticultural_traits_en,
+  tasting_traits_fr,
+  tasting_traits_en,
+  emblematic_wines_fr,
+  emblematic_wines_en,
+  profile_copy_fr,
+  profile_copy_en
+) ON public.grapes FROM anon, authenticated;
+
+GRANT SELECT ON public.soil_types TO anon, authenticated;
+REVOKE SELECT (
+  geological_origin_fr,
+  geological_origin_en,
+  regions_fr,
+  regions_en,
+  mineral_composition_fr,
+  mineral_composition_en,
+  wine_influence_fr,
+  wine_influence_en,
+  photo_url,
+  catalog_summary_fr,
+  catalog_summary_en
+) ON public.soil_types FROM anon, authenticated;
+
+GRANT SELECT ON public.climate_types TO anon, authenticated;
+REVOKE SELECT (
+  definition_fr,
+  definition_en,
+  characteristics_fr,
+  characteristics_en,
+  temperature_amplitude_fr,
+  temperature_amplitude_en,
+  rainfall_fr,
+  rainfall_en,
+  sunshine_fr,
+  sunshine_en,
+  frost_hail_risk_fr,
+  frost_hail_risk_en,
+  vine_wine_impact_fr,
+  vine_wine_impact_en
+) ON public.climate_types FROM anon, authenticated;
+
+GRANT SELECT ON public.vinification_types TO anon, authenticated;
+REVOKE SELECT (
+  hero_title_fr,
+  hero_title_en,
+  reading_minutes,
+  level_label_fr,
+  level_label_en
+) ON public.vinification_types FROM anon, authenticated;
+
+GRANT SELECT ON public.dictionary_terms TO anon, authenticated;
+REVOKE SELECT (
+  definition_fr,
+  definition_en,
+  examples_fr,
+  examples_en,
+  etymology_fr,
+  etymology_en,
+  related_modules
+) ON public.dictionary_terms FROM anon, authenticated;
+
+GRANT SELECT ON public.aop_dgc_link TO anon, authenticated;
+REVOKE SELECT (explanation_fr, explanation_en, sort_order)
+  ON public.aop_dgc_link FROM anon, authenticated;
+
+-- 20261203202300_editorial_revoke_base_select
+-- Base tables are no longer readable by the public app roles.
+-- Catalogue and dossiers go through *_editorial views only.
+REVOKE SELECT ON public.aop FROM PUBLIC, anon, authenticated;
+REVOKE SELECT ON public.grapes FROM PUBLIC, anon, authenticated;
+REVOKE SELECT ON public.soil_types FROM PUBLIC, anon, authenticated;
+REVOKE SELECT ON public.climate_types FROM PUBLIC, anon, authenticated;
+REVOKE SELECT ON public.vinification_types FROM PUBLIC, anon, authenticated;
+REVOKE SELECT ON public.dictionary_terms FROM PUBLIC, anon, authenticated;
+REVOKE SELECT ON public.aop_dgc_link FROM PUBLIC, anon, authenticated;
+
+-- Restore narrow DGC id lookup used by the map.
+GRANT SELECT (parent_aop_id, child_aop_id) ON public.aop_dgc_link TO anon, authenticated;
+
+GRANT SELECT ON public.aop_editorial TO anon, authenticated;
+GRANT SELECT ON public.grapes_editorial TO anon, authenticated;
+GRANT SELECT ON public.soil_types_editorial TO anon, authenticated;
+GRANT SELECT ON public.climate_types_editorial TO anon, authenticated;
+GRANT SELECT ON public.vinification_types_editorial TO anon, authenticated;
+GRANT SELECT ON public.dictionary_terms_editorial TO anon, authenticated;
+GRANT SELECT ON public.aop_dgc_editorial TO anon, authenticated;
+
+-- 20261203202400_editorial_policy_definer_helpers
+-- RLS checks must not require invoker SELECT on base fiches (revoked on purpose).
+CREATE OR REPLACE FUNCTION public.editorial_aop_linkable(target bigint, require_full boolean DEFAULT false)
+RETURNS boolean
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = ''
+AS $$
+  SELECT EXISTS (
+    SELECT 1
+    FROM public.aop AS fiche
+    WHERE fiche.id = target
+      AND fiche.status = 'published'
+      AND fiche.deleted_at IS NULL
+      AND (
+        require_full IS NOT TRUE
+        OR fiche.is_premium IS NOT TRUE
+        OR public.has_editorial_premium_access()
+      )
+  );
+$$;
+
+CREATE OR REPLACE FUNCTION public.editorial_grape_linkable(target uuid, require_full boolean DEFAULT false)
+RETURNS boolean
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = ''
+AS $$
+  SELECT EXISTS (
+    SELECT 1
+    FROM public.grapes AS fiche
+    WHERE fiche.id = target
+      AND fiche.status = 'published'
+      AND fiche.deleted_at IS NULL
+      AND (
+        require_full IS NOT TRUE
+        OR fiche.is_premium IS NOT TRUE
+        OR public.has_editorial_premium_access()
+      )
+  );
+$$;
+
+CREATE OR REPLACE FUNCTION public.editorial_soil_linkable(target uuid, require_full boolean DEFAULT false)
+RETURNS boolean
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = ''
+AS $$
+  SELECT EXISTS (
+    SELECT 1
+    FROM public.soil_types AS fiche
+    WHERE fiche.id = target
+      AND fiche.status = 'published'
+      AND fiche.deleted_at IS NULL
+      AND (
+        require_full IS NOT TRUE
+        OR fiche.is_premium IS NOT TRUE
+        OR public.has_editorial_premium_access()
+      )
+  );
+$$;
+
+CREATE OR REPLACE FUNCTION public.editorial_climate_linkable(target uuid, require_full boolean DEFAULT false)
+RETURNS boolean
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = ''
+AS $$
+  SELECT EXISTS (
+    SELECT 1
+    FROM public.climate_types AS fiche
+    WHERE fiche.id = target
+      AND fiche.status = 'published'
+      AND fiche.deleted_at IS NULL
+      AND (
+        require_full IS NOT TRUE
+        OR fiche.is_premium IS NOT TRUE
+        OR public.has_editorial_premium_access()
+      )
+  );
+$$;
+
+CREATE OR REPLACE FUNCTION public.editorial_vinification_linkable(target uuid, require_full boolean DEFAULT false)
+RETURNS boolean
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = ''
+AS $$
+  SELECT EXISTS (
+    SELECT 1
+    FROM public.vinification_types AS fiche
+    WHERE fiche.id = target
+      AND fiche.status = 'published'
+      AND fiche.deleted_at IS NULL
+      AND fiche.is_coming_soon IS NOT TRUE
+      AND (
+        require_full IS NOT TRUE
+        OR fiche.is_premium IS NOT TRUE
+        OR public.has_editorial_premium_access()
+      )
+  );
+$$;
+
+REVOKE ALL ON FUNCTION public.editorial_aop_linkable(bigint, boolean) FROM PUBLIC;
+REVOKE ALL ON FUNCTION public.editorial_grape_linkable(uuid, boolean) FROM PUBLIC;
+REVOKE ALL ON FUNCTION public.editorial_soil_linkable(uuid, boolean) FROM PUBLIC;
+REVOKE ALL ON FUNCTION public.editorial_climate_linkable(uuid, boolean) FROM PUBLIC;
+REVOKE ALL ON FUNCTION public.editorial_vinification_linkable(uuid, boolean) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.editorial_aop_linkable(bigint, boolean) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.editorial_grape_linkable(uuid, boolean) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.editorial_soil_linkable(uuid, boolean) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.editorial_climate_linkable(uuid, boolean) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.editorial_vinification_linkable(uuid, boolean) TO anon, authenticated;
+
+DROP POLICY IF EXISTS editorial_relationship_read ON public.aop_grape_link;
+CREATE POLICY editorial_relationship_read ON public.aop_grape_link
+  AS RESTRICTIVE FOR SELECT TO anon, authenticated USING (
+    public.editorial_aop_linkable(aop_id, true)
+    AND public.editorial_grape_linkable(grape_id, false)
+  );
+
+DROP POLICY IF EXISTS editorial_relationship_read ON public.grape_emblematic_aop_link;
+CREATE POLICY editorial_relationship_read ON public.grape_emblematic_aop_link
+  AS RESTRICTIVE FOR SELECT TO anon, authenticated USING (
+    public.editorial_grape_linkable(grape_id, true)
+    AND public.editorial_aop_linkable(aop_id, false)
+  );
+
+DROP POLICY IF EXISTS editorial_relationship_read ON public.climate_grape_link;
+CREATE POLICY editorial_relationship_read ON public.climate_grape_link
+  AS RESTRICTIVE FOR SELECT TO anon, authenticated USING (
+    public.editorial_climate_linkable(climate_id, true)
+    AND public.editorial_grape_linkable(grape_id, false)
+  );
+
+DROP POLICY IF EXISTS editorial_relationship_read ON public.aop_soil_link;
+CREATE POLICY editorial_relationship_read ON public.aop_soil_link
+  AS RESTRICTIVE FOR SELECT TO anon, authenticated USING (
+    (public.editorial_aop_linkable(aop_id, true) AND public.editorial_soil_linkable(soil_type_id, false))
+    OR (public.editorial_soil_linkable(soil_type_id, true) AND public.editorial_aop_linkable(aop_id, false))
+  );
+
+DROP POLICY IF EXISTS climate_profile_copy_read ON public.climate_profile_copy;
+CREATE POLICY climate_profile_copy_read ON public.climate_profile_copy
+  FOR SELECT TO anon, authenticated USING (
+    public.editorial_climate_linkable(climate_id, true)
+  );
+
+DROP POLICY IF EXISTS soil_detail_sections_read ON public.soil_detail_sections;
+CREATE POLICY soil_detail_sections_read ON public.soil_detail_sections
+  FOR SELECT TO anon, authenticated USING (
+    public.editorial_soil_linkable(soil_type_id, true)
+  );
+
+DROP POLICY IF EXISTS vinification_steps_fiche_access ON public.vinification_steps;
+CREATE POLICY vinification_steps_fiche_access ON public.vinification_steps
+  AS RESTRICTIVE FOR SELECT TO anon, authenticated USING (
+    public.editorial_vinification_linkable(vinification_type_id, true)
+  );
+
