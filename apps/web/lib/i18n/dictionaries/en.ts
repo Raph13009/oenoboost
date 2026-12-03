@@ -816,11 +816,11 @@ const en: Dictionary = {
     moduleClimatTitle: "Climates",
     moduleClimatSubtitle:
       "Ocean, relief, rain and sun: understand the forces that shape the vintage.",
-    moduleClimatMeta: "5 major climates",
+    moduleClimatCount: { one: "climate", other: "climates" },
     moduleDictionnaireTitle: "Vocabulary",
     moduleDictionnaireSubtitle:
       "The right words to read a label, listen to a grower and taste differently.",
-    moduleDictionnaireMeta: "180 definitions",
+    moduleDictionnaireCount: { one: "definition", other: "definitions" },
     moduleVignobleSubtitle: "Interactive region map",
     moduleVinificationSubtitle: "Methods and craft",
     regionsEyebrow: "Travel notebook",

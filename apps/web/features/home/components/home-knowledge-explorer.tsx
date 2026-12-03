@@ -11,7 +11,7 @@ export type HomeKnowledgeItem = {
   filter: string;
   accent: "wine" | "sage";
   icon: string;
-  meta: string;
+  meta: string | null;
 };
 
 type Labels = {
@@ -39,7 +39,7 @@ export function HomeKnowledgeExplorer({ items, labels }: Props) {
         !q ||
         item.title.toLowerCase().includes(q) ||
         item.subtitle.toLowerCase().includes(q) ||
-        item.meta.toLowerCase().includes(q);
+        (item.meta?.toLowerCase().includes(q) ?? false);
       return matchesFilter && matchesQuery;
     });
   }, [active, items, query]);
@@ -106,7 +106,7 @@ export function HomeKnowledgeExplorer({ items, labels }: Props) {
               <h3>{item.title}</h3>
               <p>{item.subtitle}</p>
               <footer>
-                <span>{item.meta}</span>
+                {item.meta ? <span>{item.meta}</span> : <span />}
                 <span className="card-arrow" aria-hidden>
                   →
                 </span>

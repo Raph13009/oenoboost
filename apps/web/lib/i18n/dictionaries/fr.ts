@@ -823,11 +823,11 @@ const fr = {
     moduleClimatTitle: "Les climats",
     moduleClimatSubtitle:
       "Océan, relief, pluie et soleil : comprendre les forces qui rythment le millésime.",
-    moduleClimatMeta: "5 grands climats",
+    moduleClimatCount: { one: "climat", other: "climats" },
     moduleDictionnaireTitle: "Le vocabulaire",
     moduleDictionnaireSubtitle:
       "Les mots justes pour lire une étiquette, écouter un vigneron et déguster autrement.",
-    moduleDictionnaireMeta: "180 définitions",
+    moduleDictionnaireCount: { one: "définition", other: "définitions" },
     moduleVignobleSubtitle: "Carte interactive des régions",
     moduleVinificationSubtitle: "Méthodes et savoir-faire",
     regionsEyebrow: "Carnet de voyage",

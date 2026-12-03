@@ -175,8 +175,13 @@ export default async function HomePage() {
   };
 
   const numberFormat = new Intl.NumberFormat(locale);
-  const formatCount = (count: number, labels: { one: string; other: string }) =>
-    `${numberFormat.format(count)} ${count === 1 ? labels.one : labels.other}`;
+  const formatCount = (
+    count: number | null,
+    labels: { one: string; other: string },
+  ) =>
+    count == null
+      ? null
+      : `${numberFormat.format(count)} ${count === 1 ? labels.one : labels.other}`;
 
   const knowledgeItems: HomeKnowledgeItem[] = [
     {
@@ -217,7 +222,7 @@ export default async function HomePage() {
       filter: "climats",
       accent: "sage",
       icon: "☼",
-      meta: dict.home.moduleClimatMeta,
+      meta: formatCount(publishedCounts.climates, dict.home.moduleClimatCount),
     },
     {
       id: "dictionnaire",
@@ -227,7 +232,10 @@ export default async function HomePage() {
       filter: "vocabulaire",
       accent: "wine",
       icon: "Aa",
-      meta: dict.home.moduleDictionnaireMeta,
+      meta: formatCount(
+        publishedCounts.dictionary,
+        dict.home.moduleDictionnaireCount,
+      ),
     },
   ];
 
