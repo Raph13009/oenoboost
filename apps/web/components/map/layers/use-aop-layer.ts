@@ -344,7 +344,7 @@ export function useAopLayer(
             .setLngLat(e.lngLat)
             .setHTML(
               `<div style="
-                font-family:'Times New Roman',serif;
+                font-family:var(--font-heading),Georgia,serif;
                 font-size:14px;
                 letter-spacing:0.01em;
                 color:#7c2736;

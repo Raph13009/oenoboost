@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Cormorant_Garamond, Playfair_Display, Tenor_Sans } from "next/font/google";
+import localFont from "next/font/local";
 import { Suspense } from "react";
 import { Header } from "@/components/shared/header";
 import { NavigationPending } from "@/components/shared/navigation-pending";
@@ -9,23 +9,29 @@ import { getServerLocale } from "@/lib/i18n/server";
 import "./globals.css";
 import "@/styles/visual-system.css";
 
-const playfair = Playfair_Display({
-  variable: "--font-playfair",
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
+const instrumentSerif = localFont({
+  src: [
+    {
+      path: "../public/fonts/aop-fiche/instrument-serif.woff2",
+      weight: "400",
+      style: "normal",
+    },
+    {
+      path: "../public/fonts/aop-fiche/instrument-serif-italic.woff2",
+      weight: "400",
+      style: "italic",
+    },
+  ],
+  variable: "--font-instrument-serif",
+  display: "swap",
 });
 
-const cormorant = Cormorant_Garamond({
-  variable: "--font-cormorant",
-  subsets: ["latin"],
-  weight: ["400", "500", "600"],
-  style: ["normal", "italic"],
-});
-
-const tenorSans = Tenor_Sans({
-  variable: "--font-tenor-sans",
-  subsets: ["latin"],
-  weight: "400",
+const spaceGrotesk = localFont({
+  src: "../public/fonts/aop-fiche/space-grotesk.woff2",
+  weight: "400 700",
+  style: "normal",
+  variable: "--font-space-grotesk",
+  display: "swap",
 });
 
 const SITE_NAME = "OenoBoost";
@@ -135,7 +141,7 @@ export default async function RootLayout({
   return (
     <html
       lang={locale}
-      className={`${playfair.variable} ${cormorant.variable} ${tenorSans.variable}`}
+      className={`${instrumentSerif.variable} ${spaceGrotesk.variable}`}
     >
       <body className="flex min-h-screen flex-col bg-background font-sans text-foreground antialiased">
         <LocaleProvider>

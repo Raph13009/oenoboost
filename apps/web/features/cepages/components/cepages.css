@@ -1,16 +1,3 @@
-@font-face {
-  font-family: Cepages Serif;
-  src: url("/fonts/aop-fiche/instrument-serif.woff2") format("woff2");
-  font-display: swap;
-}
-
-@font-face {
-  font-family: Cepages Sans;
-  src: url("/fonts/aop-fiche/space-grotesk.woff2") format("woff2");
-  font-weight: 400 700;
-  font-display: swap;
-}
-
 html:has(.cepages),
 body:has(.cepages) {
   height: auto;
@@ -37,13 +24,14 @@ body:has(.cepages) > [data-app-header] {
   --grape-sage: #8a9a7b;
   --grape-green: #e9ecd7;
   --grape-globe: #eef0de;
-  --grape-serif: Cepages Serif, Georgia, serif;
+  --grape-serif: var(--font-heading);
+  --grape-sans: var(--font-sans);
   display: flex;
   flex-direction: column;
   min-height: 100dvh;
   background: var(--grape-paper);
   color: var(--grape-ink);
-  font: 15px/1.35 Cepages Sans, sans-serif;
+  font: 15px/1.35 var(--grape-sans);
 }
 
 .cepages :where(h1, h2, h3) {
@@ -155,7 +143,7 @@ body:has(.cepages) > [data-app-header] {
 .cepages-kicker {
   color: var(--grape-wine);
   text-transform: uppercase;
-  font: 500 11px/1.3 Cepages Sans, sans-serif;
+  font: 500 11px/1.3 var(--grape-sans);
 }
 
 .cepages-intro {
@@ -812,7 +800,7 @@ body:has(.cepages) > [data-app-header] {
 
 .cepages-country-list summary span {
   color: #43513a;
-  font: 12px/1.3 Cepages Sans, sans-serif;
+  font: 12px/1.3 var(--grape-sans);
 }
 
 .cepages-country-list summary::after {
