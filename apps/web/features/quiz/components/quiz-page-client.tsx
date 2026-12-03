@@ -1,52 +1,39 @@
 "use client";
 
 import Link from "next/link";
-import { RotateCcw, X } from "lucide-react";
-import { useEffect, useMemo, useRef, useState, useTransition } from "react";
+import { ArrowLeft, ArrowRight, ArrowUpRight, RotateCcw } from "lucide-react";
+import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from "react";
 
-import { Button } from "@/components/ui/button";
-import { buttonVariants } from "@/components/ui/button-variants";
 import {
   startQuizAction,
   submitQuizAnswerAction,
 } from "@/features/quiz/actions/quiz-actions";
-import { QuizScrollLock } from "@/features/quiz/components/quiz-scroll-lock";
-import { QUIZ_SHELL_CLASS, QUIZ_TYPES } from "@/features/quiz/constants";
+import { QUIZ_TYPES } from "@/features/quiz/constants";
 import type {
   QuizCatalogSummary,
   QuizUiQuestion,
 } from "@/features/quiz/queries/quiz.queries";
-import { cn } from "@/lib/utils";
+import type { Locale } from "@/lib/i18n/config";
+import { getQuizPresentation } from "./quiz-presentation";
+import "./quiz-presentation.css";
 import type { QuizOptionKey, QuizType } from "@/types/database";
 
 type QuizPageCopy = {
-  title: string;
-  subtitle: string;
-  startLabel: string;
   validating: string;
-  validate: string;
   next: string;
   resultButton: string;
   restart: string;
   back: string;
-  close: string;
-  unavailable: string;
-  questionsLabel: string;
   historyButton: string;
-  lastPlayedLabel: string;
-  neverPlayedLabel: string;
-  replay: string;
-  stateAvailable: string;
-  stateReplay: string;
   stateUnavailable: string;
   statePremium: string;
+  loading: string;
   progress: string;
   scoreLabel: string;
   percentageLabel: string;
   correctTitle: string;
   wrongTitle: string;
   correctAnswerLabel: string;
-  explanationLabel: string;
   loadingError: string;
   resultMessages: {
     low: string;
@@ -54,19 +41,14 @@ type QuizPageCopy = {
     high: string;
     perfect: string;
   };
-  levels: Record<
-    QuizType,
-    {
-      title: string;
-      description: string;
-    }
-  >;
+
 };
 
 type Props = {
   catalog: QuizCatalogSummary[];
   copy: QuizPageCopy;
   initialQuizType?: QuizType;
+  locale: Locale;
 };
 
 type QuizFeedbackState = {
@@ -92,31 +74,13 @@ function getOptionText(question: QuizUiQuestion, optionKey: QuizOptionKey): stri
   return question.options.find((option) => option.key === optionKey)?.text ?? "";
 }
 
-function getEntryCardTone(quizType: QuizType): string {
-  switch (quizType) {
-    case "beginner":
-      return "from-white via-white to-wine/4";
-    case "intermediate":
-      return "from-white via-white to-wine/7";
-    case "expert":
-      return "from-white via-white to-wine/11";
-  }
+function formatNumber(number: number) {
+  return String(number).padStart(2, "0");
 }
 
-function formatLastPlayed(lastCompletedAt: string | null, copy: QuizPageCopy): string {
-  if (!lastCompletedAt) return copy.neverPlayedLabel;
-
-  try {
-    return `${copy.lastPlayedLabel} ${new Intl.DateTimeFormat(undefined, {
-      day: "2-digit",
-      month: "2-digit",
-    }).format(new Date(lastCompletedAt))}`;
-  } catch {
-    return copy.lastPlayedLabel;
-  }
-}
-
-export function QuizPageClient({ catalog, copy, initialQuizType }: Props) {
+export function QuizPageClient({ catalog, copy, initialQuizType, locale }: Props) {
+  const visual = getQuizPresentation(locale);
+  const titleRef = useRef<HTMLHeadingElement>(null);
   const [quiz, setQuiz] = useState<ActiveQuizState | null>(null);
   const [result, setResult] = useState<{
     quizType: QuizType;
@@ -133,6 +97,48 @@ export function QuizPageClient({ catalog, copy, initialQuizType }: Props) {
     [catalog],
   );
 
+  const currentQuestion =
+    quiz != null ? quiz.questions[quiz.currentIndex] ?? null : null;
+  const level = quiz ? visual.levels[quiz.quizType] : null;
+  const levelNumber = quiz ? formatNumber(QUIZ_TYPES.indexOf(quiz.quizType) + 1) : "";
+  const milestone = quiz?.feedback
+    ? quiz.feedback.completed ? "result" : "feedback"
+    : currentQuestion?.id ?? (result ? "score" : "");
+
+  useEffect(() => {
+    if (milestone) titleRef.current?.focus({ preventScroll: true });
+    window.scrollTo(0, 0);
+  }, [milestone]);
+
+  function resetToEntry() {
+    setQuiz(null);
+    setResult(null);
+    setErrorMessage(null);
+  }
+
+  const startQuiz = useCallback((quizType: QuizType) => {
+    setErrorMessage(null);
+
+    startQuizTransition(async () => {
+      const response = await startQuizAction(quizType);
+
+      if (!response.ok) {
+        setErrorMessage(response.message ?? copy.loadingError);
+        return;
+      }
+
+      setResult(null);
+      setQuiz({
+        sessionId: response.sessionId,
+        quizType: response.quizType,
+        questions: response.questions,
+        currentIndex: 0,
+        selectedOption: null,
+        feedback: null,
+      });
+    });
+  }, [copy.loadingError, setErrorMessage, setQuiz, setResult, startQuizTransition]);
+
   const didAutoStartRef = useRef(false);
   useEffect(() => {
     if (!initialQuizType) return;
@@ -145,82 +151,45 @@ export function QuizPageClient({ catalog, copy, initialQuizType }: Props) {
       result == null;
 
     if (!canStart) return;
-    didAutoStartRef.current = true;
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    startQuiz(initialQuizType);
-  }, [initialQuizType, catalogByType, quiz, result]);
-
-  const currentQuestion =
-    quiz != null ? quiz.questions[quiz.currentIndex] ?? null : null;
-  const progressValue =
-    quiz != null && quiz.questions.length > 0
-      ? ((quiz.currentIndex + 1) / quiz.questions.length) * 100
-      : 0;
-
-  function resetToEntry() {
-    setQuiz(null);
-    setResult(null);
-    setErrorMessage(null);
-  }
-
-  function startQuiz(quizType: QuizType) {
-    setErrorMessage(null);
-
-    startQuizTransition(() => {
-      void (async () => {
-        const response = await startQuizAction(quizType);
-
-        if (!response.ok) {
-          setErrorMessage(response.message ?? copy.loadingError);
-          return;
-        }
-
-        setResult(null);
-        setQuiz({
-          sessionId: response.sessionId,
-          quizType: response.quizType,
-          questions: response.questions,
-          currentIndex: 0,
-          selectedOption: null,
-          feedback: null,
-        });
-      })();
+    const frame = requestAnimationFrame(() => {
+      didAutoStartRef.current = true;
+      startQuiz(initialQuizType);
     });
-  }
+    return () => cancelAnimationFrame(frame);
+  }, [initialQuizType, catalogByType, quiz, result, startQuiz]);
 
   function validateAnswer() {
-    if (!quiz || !currentQuestion || !quiz.selectedOption || quiz.feedback) return;
+    if (!quiz || !currentQuestion || !quiz.selectedOption || quiz.feedback || isSubmitting) return;
 
-    submitAnswerTransition(() => {
-      void (async () => {
-        const response = await submitQuizAnswerAction({
-          sessionId: quiz.sessionId,
-          questionId: currentQuestion.id,
-          selectedOption: quiz.selectedOption!,
-        });
+    setErrorMessage(null);
+    submitAnswerTransition(async () => {
+      const response = await submitQuizAnswerAction({
+        sessionId: quiz.sessionId,
+        questionId: currentQuestion.id,
+        selectedOption: quiz.selectedOption!,
+      });
 
-        if (!response.ok) {
-          setErrorMessage(response.message ?? copy.loadingError);
-          return;
-        }
+      if (!response.ok) {
+        setErrorMessage(response.message ?? copy.loadingError);
+        return;
+      }
 
-        setQuiz((current) =>
-          current == null
-            ? current
-            : {
-                ...current,
-                feedback: {
-                  isCorrect: response.isCorrect,
-                  correctOption: response.correctOption,
-                  explanation: response.explanation,
-                  completed: response.completed,
-                  score: response.score,
-                  scorePct: response.scorePct,
-                  total: response.total,
-                },
+      setQuiz((current) =>
+        current == null
+          ? current
+          : {
+              ...current,
+              feedback: {
+                isCorrect: response.isCorrect,
+                correctOption: response.correctOption,
+                explanation: response.explanation,
+                completed: response.completed,
+                score: response.score,
+                scorePct: response.scorePct,
+                total: response.total,
               },
-        );
-      })();
+            },
+      );
     });
   }
 
@@ -266,304 +235,179 @@ export function QuizPageClient({ catalog, copy, initialQuizType }: Props) {
     : null;
 
   return (
-    <>
-      <QuizScrollLock />
-      <div className={QUIZ_SHELL_CLASS}>
-        {quiz == null && result == null ? (
-          <div className="flex min-h-0 flex-col gap-3 overflow-hidden px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-4 md:px-6">
-            <header className="shrink-0 space-y-1.5 text-center">
-              <div className="flex items-center justify-end">
-                <Link
-                  className={cn(
-                    buttonVariants({ variant: "outline", size: "sm" }),
-                    "h-8 rounded-full border-wine/20 bg-white/70 px-3 text-wine shadow-[0_10px_24px_-20px_rgba(124,39,54,0.35)] backdrop-blur-sm hover:bg-white",
-                  )}
-                  href="/quiz/history"
-                >
-                  {copy.historyButton}
-                </Link>
-              </div>
-              <h1 className="font-heading text-[clamp(2rem,7vw,3.6rem)] font-semibold tracking-tight text-wine">
-                {copy.title}
-              </h1>
-              <p className="mx-auto max-w-sm text-[12px] leading-relaxed text-neutral-600 sm:text-[13px]">
-                {copy.subtitle}
-              </p>
-            </header>
-
-            <div className="flex flex-col gap-2 md:flex-row md:items-start md:gap-3">
-              {QUIZ_TYPES.map((quizType) => {
-                const meta = catalogByType.get(quizType);
-                const hasHistory = Boolean(meta?.lastCompletedAt && meta?.lastQuizId);
-                const canStart = Boolean(meta?.available && (meta?.remainingCount ?? 0) > 0);
-                const disabled = !canStart || isStarting;
-                const isPlanLocked = Boolean(meta?.lockedByPlan);
-                const stateLabel = isPlanLocked
-                  ? copy.statePremium
-                  : hasHistory
-                    ? copy.stateReplay
-                    : canStart
-                      ? copy.stateAvailable
-                      : copy.stateUnavailable;
-
-                return (
-                  <button
-                    key={quizType}
-                    type="button"
-                    disabled={disabled}
-                    onClick={() => startQuiz(quizType)}
-                    className={cn(
-                      "relative w-full overflow-hidden rounded-[1.15rem] bg-gradient-to-br px-3 py-2.5 text-left transition-all duration-200 ease-out md:min-w-0 md:flex-1 md:rounded-[1.3rem] md:px-3.5 md:py-3",
-                      getEntryCardTone(quizType),
-                      disabled
-                        ? "opacity-60"
-                        : "shadow-[0_18px_40px_-28px_rgba(0,0,0,0.24)] active:scale-[0.99] hover:shadow-[0_22px_48px_-28px_rgba(124,39,54,0.24)]",
-                    )}
-                  >
-                    <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_right,rgba(124,39,54,0.08),transparent_42%)]" />
-                    <div className="relative flex items-start justify-between gap-3">
-                      <div className="space-y-1.5">
-                        <h2 className="font-heading text-[clamp(1.1rem,4.7vw,1.55rem)] font-semibold tracking-tight text-wine md:text-[clamp(1rem,1.6vw,1.25rem)]">
-                          {copy.levels[quizType].title}
-                        </h2>
-                        <p
-                          className="overflow-hidden text-[10px] leading-snug text-neutral-600 md:text-[11px]"
-                          style={{
-                            display: "-webkit-box",
-                            WebkitBoxOrient: "vertical",
-                            WebkitLineClamp: 2,
-                          }}
-                        >
-                          {copy.levels[quizType].description}
-                        </p>
-                      </div>
-                      <span className="shrink-0 rounded-full bg-wine/8 px-1.75 py-0.75 text-[8px] font-medium uppercase tracking-[0.14em] text-wine md:px-2 md:text-[8px]">
-                        {quizType}
-                      </span>
-                    </div>
-
-                    <div className="relative mt-2 flex items-end justify-between gap-3 text-[10px] text-muted-foreground md:mt-2.5">
-                      <div className="min-w-0">
-                        <div className="truncate text-[8px] uppercase tracking-[0.1em] text-neutral-500 md:text-[9px]">
-                          {formatLastPlayed(meta?.lastCompletedAt ?? null, copy)}
-                        </div>
-                        <div className="mt-1 text-[9px] uppercase tracking-[0.12em]">
-                          {stateLabel}
-                        </div>
-                      </div>
-                      <span className="shrink-0 font-medium text-wine">
-                        {canStart ? copy.startLabel : copy.unavailable}
-                      </span>
-                    </div>
-                  </button>
-                );
-              })}
-            </div>
-
-            {errorMessage ? (
-              <p className="pt-2 text-center text-sm text-red-700">{errorMessage}</p>
-            ) : null}
+    <div className="quiz-presentation">
+      <header className="qp-masthead">
+        <Link href="/quiz" className="qp-brand" onClick={resetToEntry}>{visual.brand}</Link>
+        <span className="qp-kicker qp-tagline">{visual.tagline}</span>
+        <details className="qp-help">
+          <summary>{visual.help}</summary>
+          <div>
+            <p>{visual.singleAnswer}. {visual.intro.split("\n").at(-1)}</p>
+            <Link href="/quiz/history">{copy.historyButton}</Link>
+            <Link href="/">{locale === "fr" ? "Accueil" : "Home"}</Link>
           </div>
-        ) : null}
+        </details>
+      </header>
 
-        {quiz != null && currentQuestion != null ? (
-          <div className="relative grid h-full min-h-0 grid-rows-[auto_1fr_auto_auto] overflow-hidden bg-[radial-gradient(circle_at_top,rgba(124,39,54,0.08),transparent_46%)] px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-4">
-            <header className="shrink-0">
-              <div className="relative flex items-center justify-center pt-1">
-                <Button
-                  variant="ghost"
-                  size="icon-sm"
-                  onClick={resetToEntry}
-                  aria-label={copy.close}
-                  className="absolute left-0 top-0 rounded-full bg-white/70 backdrop-blur-sm hover:bg-white"
-                >
-                  <X className="size-4" />
-                </Button>
-                <p className="text-[11px] font-medium uppercase tracking-[0.24em] text-muted-foreground">
-                  {copy.progress
-                    .replace("{current}", String(quiz.currentIndex + 1))
-                    .replace("{total}", String(quiz.questions.length))}
-                </p>
-              </div>
-              <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-muted">
-                <div
-                  className="h-full rounded-full bg-wine transition-[width] duration-300 ease-out"
-                  style={{ width: `${progressValue}%` }}
-                />
-              </div>
-            </header>
-
-            <div className="flex min-h-0 items-center justify-center overflow-hidden py-4 text-center">
-              <h1
-                key={currentQuestion.id}
-                className="degust-step-enter mx-auto max-w-4xl text-balance font-heading text-[clamp(2rem,8vw,4.5rem)] leading-[0.95] font-semibold tracking-tight text-wine"
-              >
-                {currentQuestion.prompt}
-              </h1>
+      {!quiz && !result && (
+        <div className="qp-catalog">
+          <section className="qp-intro">
+            <div>
+              <p className="qp-kicker">{visual.introLabel}</p>
+              <h1>{visual.headline}</h1>
             </div>
+            <p className="qp-intro-copy">{visual.intro}</p>
+          </section>
 
-            <div className="grid min-h-[12.5rem] shrink-0 grid-cols-2 gap-2.5 pb-3">
-              {currentQuestion.options.map((option) => {
-                const selected = quiz.selectedOption === option.key;
-
-                return (
-                  <button
-                    key={option.key}
-                    type="button"
-                    disabled={Boolean(quiz.feedback) || isSubmitting}
-                    onClick={() =>
-                      setQuiz((current) =>
-                        current == null || current.feedback
-                          ? current
-                          : { ...current, selectedOption: option.key },
-                      )
-                    }
-                    className={cn(
-                      "flex min-h-0 flex-col justify-between rounded-[1.5rem] px-4 py-3 text-left transition-all duration-150",
-                      selected
-                        ? "bg-wine text-primary-foreground shadow-[0_18px_38px_-24px_rgba(124,39,54,0.55)]"
-                        : "bg-white/72 text-foreground shadow-[0_16px_32px_-28px_rgba(0,0,0,0.32)] backdrop-blur-[2px] hover:bg-white",
-                    )}
-                  >
-                    <span
-                      className={cn(
-                        "text-[11px] font-semibold uppercase tracking-[0.24em]",
-                        selected ? "text-primary-foreground/80" : "text-muted-foreground",
-                      )}
-                    >
-                      {option.label}
-                    </span>
-                    <span
-                      className="overflow-hidden text-sm leading-snug font-medium sm:text-[15px]"
-                      style={{
-                        display: "-webkit-box",
-                        WebkitBoxOrient: "vertical",
-                        WebkitLineClamp: 3,
-                      }}
-                    >
-                      {option.text}
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-
-            <div className="shrink-0">
-              {errorMessage ? (
-                <p className="pb-2 text-center text-sm text-red-700">{errorMessage}</p>
-              ) : null}
-              <button
-                type="button"
-                disabled={!quiz.selectedOption || Boolean(quiz.feedback) || isSubmitting}
-                onClick={validateAnswer}
-                className={cn(
-                  buttonVariants({ variant: "default", size: "lg" }),
-                  "h-13 w-full rounded-[1.35rem] bg-wine text-base text-primary-foreground shadow-[0_18px_40px_-26px_rgba(124,39,54,0.56)] transition-all hover:opacity-90 disabled:translate-y-0 disabled:opacity-40",
-                )}
-              >
-                {isSubmitting ? copy.validating : copy.validate}
-              </button>
-            </div>
-
-            {quiz.feedback ? (
-              <div className="absolute inset-0 z-20 transition-opacity duration-200">
-                <div
-                  className={cn(
-                    "absolute inset-0 transition-colors duration-200",
-                    quiz.feedback.isCorrect
-                      ? "bg-[linear-gradient(180deg,#eefaf3_0%,#dff5ea_45%,#d6f0e4_100%)]"
-                      : "bg-[linear-gradient(180deg,#fff1f1_0%,#ffe3e3_42%,#ffd7d7_100%)]",
-                  )}
-                />
-                <div className="absolute inset-0 flex flex-col px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-6">
-                  <div className="flex h-full w-full flex-col">
-                    <div className="shrink-0 text-center">
-                      <p
-                        className={cn(
-                          "font-heading text-[clamp(2.4rem,10vw,5rem)] font-semibold tracking-tight",
-                          quiz.feedback.isCorrect ? "text-emerald-800" : "text-red-700",
-                        )}
-                      >
-                        {quiz.feedback.isCorrect ? copy.correctTitle : copy.wrongTitle}
-                      </p>
-                    </div>
-
-                    <div className="flex min-h-0 flex-1 flex-col items-center justify-center text-center">
-                      <p className="max-w-2xl text-[13px] font-medium uppercase tracking-[0.24em] text-neutral-500">
-                        {copy.correctAnswerLabel}
-                      </p>
-                      <p className="mt-3 max-w-3xl text-balance font-heading text-[clamp(1.7rem,6vw,3.2rem)] leading-tight text-foreground">
-                        {quiz.feedback.correctOption.toUpperCase()} ·{" "}
-                        {getOptionText(currentQuestion, quiz.feedback.correctOption)}
-                      </p>
-                      <p className="mt-6 max-w-2xl text-pretty text-sm leading-relaxed text-neutral-700 sm:text-base">
-                        {quiz.feedback.explanation}
-                      </p>
-                    </div>
-
-                    <div className="shrink-0">
-                      <button
-                        type="button"
-                        onClick={goNext}
-                        className={cn(
-                          buttonVariants({ variant: "default", size: "lg" }),
-                          "h-13 w-full rounded-[1.35rem] bg-wine text-base text-primary-foreground shadow-[0_18px_40px_-26px_rgba(124,39,54,0.56)] hover:opacity-90",
-                        )}
-                      >
-                        {quiz.feedback.completed ? copy.resultButton : copy.next}
-                      </button>
-                    </div>
+          <div className="qp-section-label qp-kicker">
+            <span>{visual.chooseLevel}</span>
+            <span aria-hidden="true">01 — 03</span>
+          </div>
+          <div className="qp-cards">
+            {QUIZ_TYPES.map((type, index) => {
+              const card = visual.levels[type];
+              const meta = catalogByType.get(type);
+              const canStart = Boolean(meta?.available && meta.remainingCount > 0);
+              const played = Boolean(meta?.lastCompletedAt);
+              const state = meta?.lockedByPlan ? copy.statePremium : copy.stateUnavailable;
+              return (
+                <article key={type} className="qp-level-card" data-level={type}>
+                  <div className="qp-card-number">
+                    <span>{formatNumber(index + 1)}</span>
+                    <span className="qp-bars" aria-hidden="true"><i /><i /><i /></span>
                   </div>
+                  <p className="qp-kicker">{card.purpose}</p>
+                  <h2>{card.title}</h2>
+                  <p className="qp-card-description">{card.description}</p>
+                  {played && !canStart && !meta?.lockedByPlan ? (
+                    <Link href="/quiz/history" className="qp-cta">
+                      {copy.historyButton} <ArrowUpRight size={18} aria-hidden="true" />
+                    </Link>
+                  ) : (
+                    <button
+                      type="button"
+                      className="qp-cta"
+                      disabled={!canStart || isStarting}
+                      aria-label={`${canStart ? visual.choose : state} — ${card.title}`}
+                      onClick={() => startQuiz(type)}
+                    >
+                      {canStart ? (isStarting ? copy.loading : visual.choose) : state}
+                      <ArrowUpRight size={18} aria-hidden="true" />
+                    </button>
+                  )}
+                  <p className="qp-card-note">{card.note}</p>
+                </article>
+              );
+            })}
+          </div>
+          {errorMessage && <p className="qp-error" role="alert">{errorMessage}</p>}
+        </div>
+      )}
+
+      {quiz && currentQuestion && level && (
+        <div className="qp-play">
+          <div className="qp-play-nav">
+            <button type="button" className="qp-back" onClick={resetToEntry}>
+              <ArrowLeft size={14} aria-hidden="true" /> {visual.levelsBack}
+            </button>
+            <p className="qp-kicker">
+              {visual.level} {levelNumber} — {level.title}
+              {quiz.quizType !== "beginner" && ` · ${visual.unlocked}`}
+            </p>
+            <p>{copy.progress
+              .replace("{current}", formatNumber(quiz.currentIndex + 1))
+              .replace("{total}", String(quiz.questions.length))}
+            </p>
+          </div>
+          <div className="qp-progress" aria-hidden="true">
+            {quiz.questions.map((question, index) => (
+              <span key={question.id} data-completed={index <= quiz.currentIndex} />
+            ))}
+          </div>
+          <div className="qp-question-grid">
+            <section className="qp-question">
+              <p className="qp-kicker">{currentQuestion.theme || level.theme}</p>
+              <p className="qp-question-number" aria-hidden="true">{formatNumber(quiz.currentIndex + 1)}</p>
+              <h1 ref={quiz.feedback ? undefined : titleRef} tabIndex={-1}>{currentQuestion.prompt}</h1>
+              <aside className="qp-tip">
+                <p>{level.encouragement}</p>
+                <p>{level.advice}</p>
+              </aside>
+              <div className="qp-trophy">
+                <span className="qp-trophy-icon" data-level={quiz.quizType} aria-hidden="true">
+                  <i /><b />
+                </span>
+                <div>
+                  <p className="qp-kicker">{visual.trophy} · {level.trophy}</p>
+                  <p>{level.trophyNote}</p>
                 </div>
               </div>
-            ) : null}
+            </section>
+            {quiz.feedback ? (
+              <section className="qp-feedback" aria-live="polite">
+                <p className="qp-kicker">{copy.correctAnswerLabel}</p>
+                <h2 ref={titleRef} tabIndex={-1}>{quiz.feedback.isCorrect ? copy.correctTitle : copy.wrongTitle}</h2>
+                <p>{quiz.feedback.correctOption.toUpperCase()} · {getOptionText(currentQuestion, quiz.feedback.correctOption)}</p>
+                {quiz.feedback.explanation && <p>{quiz.feedback.explanation}</p>}
+                <button className="qp-cta" type="button" onClick={goNext}>
+                  {quiz.feedback.completed ? copy.resultButton : copy.next}
+                  <ArrowRight size={20} aria-hidden="true" />
+                </button>
+              </section>
+            ) : (
+              <form className="qp-answers" onSubmit={(event) => {
+                event.preventDefault();
+                validateAnswer();
+              }}>
+                <fieldset disabled={isSubmitting}>
+                  <legend className="qp-kicker">{visual.singleAnswer}</legend>
+                  {currentQuestion.options.map((option) => (
+                    <label className="qp-option" key={option.key}>
+                      <input
+                        type="radio"
+                        name="quiz-option"
+                        value={option.key}
+                        checked={quiz.selectedOption === option.key}
+                        onChange={() => setQuiz((current) =>
+                          current && { ...current, selectedOption: option.key })}
+                      />
+                      <span className="qp-option-letter" aria-hidden="true">{option.label}</span>
+                      <span>{option.text}</span>
+                      {quiz.selectedOption === option.key && <small aria-hidden="true">{visual.selected}</small>}
+                    </label>
+                  ))}
+                </fieldset>
+                {errorMessage && <p className="qp-error" role="alert">{errorMessage}</p>}
+                <button className="qp-cta" type="submit" disabled={!quiz.selectedOption || isSubmitting}>
+                  {isSubmitting ? copy.validating : visual.validate}
+                  <ArrowRight size={20} aria-hidden="true" />
+                </button>
+              </form>
+            )}
           </div>
-        ) : null}
+        </div>
+      )}
 
-        {result != null ? (
-          <div className="flex h-full min-h-0 flex-col items-center justify-center gap-6 bg-[radial-gradient(circle_at_top,rgba(124,39,54,0.08),transparent_46%)] px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-6 text-center">
-            <div className="space-y-3">
-              <p className="text-[11px] font-medium uppercase tracking-[0.24em] text-muted-foreground">
-                {copy.scoreLabel}
-              </p>
-              <h1 className="font-heading text-[clamp(3.2rem,16vw,6rem)] font-semibold tracking-tight text-wine">
-                {result.score} / {result.total}
-              </h1>
-              <p className="text-lg font-medium text-foreground sm:text-xl">
-                {result.scorePct}% {copy.percentageLabel}
-              </p>
-              <p className="mx-auto max-w-sm text-sm leading-relaxed text-neutral-600">
-                {resultMessage}
-              </p>
-            </div>
+      {result && (
+        <section className="qp-result">
+          <p className="qp-kicker">{copy.scoreLabel}</p>
+          <h1 ref={titleRef} tabIndex={-1}>{result.score} / {result.total}</h1>
+          <p>{result.scorePct}% {copy.percentageLabel}</p>
+          <p>{resultMessage}</p>
+          {errorMessage && <p className="qp-error" role="alert">{errorMessage}</p>}
+          <button type="button" className="qp-cta" onClick={restartQuiz} disabled={isStarting}>
+            {copy.restart} <RotateCcw size={17} aria-hidden="true" />
+          </button>
+          <button type="button" className="qp-back" onClick={resetToEntry}>
+            <ArrowLeft size={14} aria-hidden="true" /> {copy.back}
+          </button>
+        </section>
+      )}
 
-            <div className="flex w-full max-w-sm flex-col gap-3">
-              <button
-                type="button"
-                onClick={restartQuiz}
-                disabled={isStarting}
-                className={cn(
-                  buttonVariants({ variant: "default", size: "lg" }),
-                  "h-13 w-full rounded-[1.35rem] bg-wine text-base text-primary-foreground shadow-[0_18px_40px_-26px_rgba(124,39,54,0.56)] hover:opacity-90",
-                )}
-              >
-                <RotateCcw className="size-4" />
-                {copy.restart}
-              </button>
-              <button
-                type="button"
-                onClick={resetToEntry}
-                className={cn(
-                  buttonVariants({ variant: "outline", size: "lg" }),
-                  "h-13 w-full rounded-[1.35rem] border-transparent bg-white/72 text-foreground shadow-[0_16px_32px_-28px_rgba(0,0,0,0.32)] backdrop-blur-[2px] hover:bg-white",
-                )}
-              >
-                {copy.back}
-              </button>
-            </div>
-          </div>
-        ) : null}
-      </div>
-    </>
+      <footer className="qp-footer">
+        <p>{visual.motto}</p>
+        <p className="qp-kicker">{level ? `${level.title} · ${level.ending}` : visual.footer}</p>
+      </footer>
+    </div>
   );
 }

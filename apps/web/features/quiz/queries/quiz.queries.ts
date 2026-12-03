@@ -35,6 +35,7 @@ export type RecentQuizHistoryItem = {
 export type QuizUiQuestion = {
   id: string;
   prompt: string;
+  theme: string | null;
   options: Array<{
     key: QuizOptionKey;
     label: "A" | "B" | "C" | "D";
@@ -231,6 +232,7 @@ export async function getOrderedQuizQuestions(
       return {
         id: question.id,
         prompt: getContent(question, "question", locale),
+        theme: question.theme?.trim() || null,
         options: [
           {
             key: "a",
