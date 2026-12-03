@@ -1,6 +1,10 @@
 import { Suspense } from "react";
 
 import { RouteLoadingSkeleton } from "@/components/shared/route-loading-skeleton";
+import { getCurrentUser } from "@/lib/auth/session";
+import { getAtlasCopy } from "@/features/vignoble/queries/atlas-copy.queries";
+import { AtlasNavigation } from "@/features/vignoble/components/atlas-navigation";
+import "@/features/vignoble/components/vignoble-atlas.css";
 import { VignobleMap } from "@/features/vignoble/components/vignoble-map";
 import { getRegions } from "@/features/vignoble/queries/get-regions";
 import { getDictionary } from "@/lib/i18n/get-dictionary";
@@ -15,12 +19,14 @@ type Search = { region?: string; subregion?: string };
 async function VignobleMapSection({ qp }: { qp: Search }) {
   const locale = await getServerLocale();
   const dict = await getDictionary(locale);
-  const regions = await getRegions();
+  const [regions, copy] = await Promise.all([
+    getRegions(),
+    getAtlasCopy("page"),
+  ]);
 
   const mapRegions = regions
-    .filter(
-      (r): r is (typeof regions)[number] & { geojson: unknown } =>
-        Boolean(r.geojson),
+    .filter((r): r is (typeof regions)[number] & { geojson: unknown } =>
+      Boolean(r.geojson),
     )
     .map((r) => ({
       region_id: r.id,
@@ -37,7 +43,7 @@ async function VignobleMapSection({ qp }: { qp: Search }) {
   return (
     <VignobleMap
       regions={mapRegions}
-      heightClassName="h-full"
+      copy={copy}
       locale={locale}
       initialRegionSlug={qp.region}
       initialSubregionSlug={qp.subregion}
@@ -79,21 +85,20 @@ export default async function VignoblePage({
 }: {
   searchParams?: Promise<Search>;
 }) {
-  const qp = (await searchParams) ?? {};
+  const [qp, locale, user] = await Promise.all([
+    searchParams ?? {},
+    getServerLocale(),
+    getCurrentUser(),
+  ]);
 
   return (
-    // Full-bleed viewport below the sticky header.
-    // We cancel the app layout padding here so the vignoble page always fits in one screen on mobile.
-    <div className="-mx-6 -mt-5 -mb-8 h-[calc(100dvh-3.5rem)] overflow-hidden overscroll-none lg:-mx-8">
-      <div className="h-full p-1.5 md:p-1">
-        <Suspense
-          fallback={
-            <RouteLoadingSkeleton variant="map" className="h-full" />
-          }
-        >
-          <VignobleMapSection qp={qp} />
-        </Suspense>
-      </div>
+    <div className="vignoble-atlas">
+      <AtlasNavigation locale={locale} isMember={user?.plan === "premium"} />
+      <Suspense
+        fallback={<RouteLoadingSkeleton variant="map" className="h-[70dvh]" />}
+      >
+        <VignobleMapSection qp={qp} />
+      </Suspense>
     </div>
   );
 }

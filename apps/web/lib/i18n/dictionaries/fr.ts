@@ -689,7 +689,8 @@ const fr = {
     aopHeroTitleEmphasis: "ont leur nom.",
     aopHeroLead:
       "Une AOP relie un vin à un lieu, à des usages et à un savoir-faire. Parcourez les appellations pour comprendre ce que chacune raconte de son territoire.",
-    aopExploreCta: "Explorer les AOP",
+    aopExploreMap: "Explorer les AOP sur notre carte interactive",
+    aopComingSoon: "Arrive prochainement",
     aopFilterHint: "Filtrer par région viticole",
 
     backToSubregions: "Retour aux sous-régions",

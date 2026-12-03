@@ -1,5 +1,6 @@
 "use server";
 
+import { getCurrentUser } from "@/lib/auth/session";
 import { createClient } from "@/lib/supabase/server";
 import { getRelatedGrapesForAppellation } from "@/features/cepages/queries/grapes.queries";
 import type { RelatedGrape } from "@/features/cepages/types";
@@ -70,9 +71,10 @@ export async function getAopMapInfo(aopId: number): Promise<AopMapInfo | null> {
   const { data: aop, error: aopError } = await supabase
     .from("aop")
     .select(
-      "id, slug, name, area_hectares, is_grand_cru, wine_pct_red, wine_pct_rose, wine_pct_white, wine_pct_sparkling, wine_pct_liqueur",
+      "id, slug, name, area_hectares, is_grand_cru, is_premium, wine_pct_red, wine_pct_rose, wine_pct_white, wine_pct_sparkling, wine_pct_liqueur",
     )
     .eq("id", aopId)
+    .eq("status", "published")
     .is("deleted_at", null)
     .maybeSingle();
 
@@ -95,11 +97,15 @@ export async function getAopMapInfo(aopId: number): Promise<AopMapInfo | null> {
 
   const link = (linkData?.[0] ?? null) as LinkRow | null;
   const subRaw = link?.subregion ?? null;
-  const sub = Array.isArray(subRaw) ? subRaw[0] ?? null : subRaw;
+  const sub = Array.isArray(subRaw) ? (subRaw[0] ?? null) : subRaw;
   const regionRaw = sub?.region ?? null;
-  const region = Array.isArray(regionRaw) ? regionRaw[0] ?? null : regionRaw;
+  const region = Array.isArray(regionRaw) ? (regionRaw[0] ?? null) : regionRaw;
 
-  const relatedGrapes = await getRelatedGrapesForAppellation(aopId);
+  const canRead =
+    !aop.is_premium || (await getCurrentUser())?.plan === "premium";
+  const relatedGrapes = canRead
+    ? await getRelatedGrapesForAppellation(aopId)
+    : [];
   const grapes: AopMapGrape[] = relatedGrapes.map((g) => ({
     id: g.id,
     slug: g.slug,
@@ -111,7 +117,8 @@ export async function getAopMapInfo(aopId: number): Promise<AopMapInfo | null> {
   const dgcParent = await getDgcParentForChild(aopId);
   const isChild = Boolean(dgcParent && dgcParent.slug !== (aop.slug as string));
 
-  const dgcChildren = isChild ? [] : await getDgcChildrenForParent(aopId);
+  const dgcChildren =
+    isChild || !canRead ? [] : await getDgcChildrenForParent(aopId);
   const family_ids = isChild
     ? [aopId]
     : [aopId, ...dgcChildren.map((c) => c.id)];

@@ -116,7 +116,15 @@ export function AopDetailPanel({
         </Button>
       </div>
 
-      <div className="flex-1 overflow-y-auto rounded-xl border border-border bg-card p-3">
+      {!loading && !aop.fiche_slug && (
+        <p className="atlas-unavailable rounded p-3">
+          {locale === "fr" ? "À découvrir prochainement" : "Coming soon"}
+        </p>
+      )}
+      <div
+        hidden={!loading && !aop.fiche_slug}
+        className="flex-1 overflow-y-auto rounded-xl border border-border bg-card p-3"
+      >
         <div className="text-xs text-muted-foreground">
           {strings.hectaresLabel}
         </div>

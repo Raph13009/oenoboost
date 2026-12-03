@@ -2,17 +2,17 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
+import { Minus, Plus } from "lucide-react";
+import type { AtlasCopy } from "@/features/vignoble/queries/atlas-copy.queries";
 import { getAopMapInfo } from "@/features/vignoble/actions/get-aop-map-info";
 import { getAopSubregionLinks } from "@/features/vignoble/queries/get-aop-subregion-links";
 
 import { useMapCamera } from "./camera/use-map-camera";
-import { normalizeHexColor } from "./geo/color";
 import type { Bounds } from "./geo/geometry";
 import {
   computeMultiPolygonBounds,
   normalizeToMultiPolygon,
 } from "./geo/geometry";
-import { useBodyScrollLock } from "./hooks/use-body-scroll-lock";
 import { filterAopItemsBySubregion } from "./layers/filter-aop-items-by-subregion";
 import type { AopClickPayload } from "./layers/use-aop-layer";
 import { useAopLayer } from "./layers/use-aop-layer";
@@ -24,7 +24,7 @@ import { AopDetailPanel } from "./panels/aop-detail-panel";
 import { AopListPanel } from "./panels/aop-list-panel";
 import { MapActionBar } from "./panels/map-action-bar";
 import { MapLoadingOverlay } from "./panels/map-loading-overlay";
-import { RegionDetailCard } from "./panels/region-detail-card";
+import { AtlasIntro, AtlasRegionPanel } from "./panels/atlas-side-panel";
 import { SubregionDetailPanel } from "./panels/subregion-detail-panel";
 import { SubregionLegend } from "./panels/subregion-legend";
 import { AopGrandCruLegend } from "./panels/aop-grand-cru-legend";
@@ -54,11 +54,13 @@ function getRegionBounds(region: VignobleMapRegion): Bounds | null {
   return computeMultiPolygonBounds(normalized);
 }
 
-function buildRegionGeojson(regions: VignobleMapRegion[]): RegionFeatureCollection {
+function buildRegionGeojson(
+  regions: VignobleMapRegion[],
+  highlighted: string | undefined,
+): RegionFeatureCollection {
   const features = regions
     .map((r) => {
-      const base = normalizeHexColor(r.color_hex);
-      if (!base) return null;
+      const base = r.region_id === highlighted ? "#702c40" : "#8c997a";
       const normalized = normalizeToMultiPolygon(r.geojson);
       if (!normalized) return null;
       return {
@@ -67,6 +69,7 @@ function buildRegionGeojson(regions: VignobleMapRegion[]): RegionFeatureCollecti
         properties: {
           region_slug: r.region_slug,
           color_hex: base,
+          highlighted: r.region_id === highlighted,
           name: r.name,
         },
         geometry: normalized,
@@ -102,7 +105,7 @@ function computeFranceBounds(regions: VignobleMapRegion[]): Bounds | null {
 
 type Props = {
   regions: VignobleMapRegion[];
-  heightClassName?: string;
+  copy: AtlasCopy;
   locale: VignobleMapLocale;
   initialRegionSlug?: string;
   initialSubregionSlug?: string;
@@ -111,16 +114,20 @@ type Props = {
 
 export function VignobleMap({
   regions,
-  heightClassName = "h-full",
+  copy,
   locale,
   initialRegionSlug,
   initialSubregionSlug,
   strings,
 }: Props) {
-  useBodyScrollLock();
-
   const containerRef = useRef<HTMLDivElement | null>(null);
-  const cardRef = useRef<HTMLDivElement | null>(null);
+  const sideRef = useRef<HTMLElement | null>(null);
+  const revealPanel = useCallback(() => {
+    if (!window.matchMedia("(max-width: 900px)").matches) return;
+    requestAnimationFrame(() =>
+      sideRef.current?.scrollIntoView({ block: "start" }),
+    );
+  }, []);
 
   const { map, ready } = useMapboxMap(containerRef, MAPBOX_INIT);
 
@@ -133,21 +140,27 @@ export function VignobleMap({
     [regions],
   );
 
-  const regionGeojson = useMemo(() => buildRegionGeojson(regions), [regions]);
   const franceBounds = useMemo(() => computeFranceBounds(regions), [regions]);
 
   // State machine.
-  const [sheetOpen, setSheetOpen] = useState(false);
   const [selectedRegionId, setSelectedRegionId] = useState<string | null>(null);
   const [subregionsMode, setSubregionsMode] = useState(false);
   const [layerMode, setLayerMode] = useState<"subregions" | "aop">(
     "subregions",
   );
   const selectedRegion = selectedRegionId
-    ? regionById.get(selectedRegionId) ?? null
+    ? (regionById.get(selectedRegionId) ?? null)
     : null;
 
-  const lastFittedRegionIdRef = useRef<string | null>(null);
+  const featured =
+    regionBySlug.get(copy.featuredRegion ?? "provence") ?? regions[0] ?? null;
+  const highlighted = selectedRegion?.region_id ?? featured?.region_id;
+  const regionGeojson = useMemo(
+    () => buildRegionGeojson(regions, highlighted),
+    [regions, highlighted],
+  );
+  const atlasCopy = { ...copy.fr, ...copy[locale] };
+  const fr = locale === "fr";
   const subregionsBoundsRef = useRef<Bounds | null>(null);
   const initialFocusHandledRef = useRef(false);
 
@@ -159,7 +172,11 @@ export function VignobleMap({
   );
   const aopRef = useRef<ReturnType<typeof useAopLayer> | null>(null);
   const enterSubregionsRef = useRef<
-    ((region: VignobleMapRegion, focusSubregionSlug?: string) => Promise<void>) | null
+    | ((
+        region: VignobleMapRegion,
+        focusSubregionSlug?: string,
+      ) => Promise<void>)
+    | null
   >(null);
 
   useRegionLayer(map, {
@@ -172,18 +189,14 @@ export function VignobleMap({
         if (!region) return;
         // Second click on the already-selected region drills into subregions
         // (replaces the former Discover button).
-        if (
-          sheetOpen &&
-          selectedRegionId === region.region_id &&
-          !subregionsMode
-        ) {
+        if (selectedRegionId === region.region_id && !subregionsMode) {
           void enterSubregionsRef.current?.(region);
           return;
         }
         setSelectedRegionId(region.region_id);
-        setSheetOpen(true);
+        revealPanel();
       },
-      [regionBySlug, sheetOpen, selectedRegionId, subregionsMode],
+      [regionBySlug, selectedRegionId, subregionsMode, revealPanel],
     ),
   });
 
@@ -201,7 +214,8 @@ export function VignobleMap({
       subregionsRef.current?.select(null);
 
       const bounds = aopRef.current?.getBoundsForAop(aopId);
-      if (bounds) cameraRef.current?.fitToBounds(bounds, { padding: 60, maxZoom: 12 });
+      if (bounds)
+        cameraRef.current?.fitToBounds(bounds, { padding: 60, maxZoom: 12 });
       aopRef.current?.highlightAop(aopId);
 
       const seq = ++aopFetchSeqRef.current;
@@ -230,7 +244,9 @@ export function VignobleMap({
         if (info) {
           // Parent + DGC children: zoom/highlight the whole family footprint.
           if (info.family_ids.length > 1) {
-            const familyBounds = aopRef.current?.getBoundsForAops(info.family_ids);
+            const familyBounds = aopRef.current?.getBoundsForAops(
+              info.family_ids,
+            );
             if (familyBounds) {
               cameraRef.current?.fitToBounds(familyBounds, {
                 padding: 60,
@@ -271,33 +287,22 @@ export function VignobleMap({
 
   const aop = useAopLayer(map, { onClickAop: handleAopClick });
 
-  const [aopSubregionLinks, setAopSubregionLinks] = useState<
-    Map<number, number[]>
-  >(() => new Map());
-  const [aopSubregionLinksReady, setAopSubregionLinksReady] = useState(false);
+  const [subregionLinks, setSubregionLinks] = useState<{
+    items: typeof aop.aopItems;
+    links: Map<number, number[]>;
+  } | null>(null);
 
   useEffect(() => {
-    const ids = aop.aopItems.map((item) => item.id);
-    if (ids.length === 0) {
-      setAopSubregionLinks(new Map());
-      setAopSubregionLinksReady(true);
-      return;
-    }
-
+    const items = aop.aopItems;
+    if (!items.length) return;
     let active = true;
-    setAopSubregionLinksReady(false);
-    void getAopSubregionLinks(ids)
+    void getAopSubregionLinks(items.map((item) => item.id))
       .then((links) => {
-        if (!active) return;
-        setAopSubregionLinks(links);
-        setAopSubregionLinksReady(true);
+        if (active) setSubregionLinks({ items, links });
       })
       .catch(() => {
-        if (!active) return;
-        setAopSubregionLinks(new Map());
-        setAopSubregionLinksReady(true);
+        if (active) setSubregionLinks({ items, links: new Map() });
       });
-
     return () => {
       active = false;
     };
@@ -323,23 +328,19 @@ export function VignobleMap({
   });
 
   const selectedSubregion = subregions.selectedId
-    ? subregions.legendItems.find((s) => s.id === subregions.selectedId) ?? null
+    ? (subregions.legendItems.find((s) => s.id === subregions.selectedId) ??
+      null)
     : null;
 
   const filteredAopItems = useMemo(() => {
     // Avoid emptying the list while links are still loading.
-    if (!aopSubregionLinksReady) return aop.aopItems;
+    if (subregionLinks?.items !== aop.aopItems) return aop.aopItems;
     return filterAopItemsBySubregion(
       aop.aopItems,
       selectedSubregion?.id ?? null,
-      aopSubregionLinks,
+      subregionLinks.links,
     );
-  }, [
-    aop.aopItems,
-    selectedSubregion?.id,
-    aopSubregionLinks,
-    aopSubregionLinksReady,
-  ]);
+  }, [aop.aopItems, selectedSubregion?.id, subregionLinks]);
 
   const clearSubregionFilter = useCallback(() => {
     subregions.select(null);
@@ -352,7 +353,6 @@ export function VignobleMap({
   const enterSubregions = useCallback(
     async (region: VignobleMapRegion, focusSubregionSlug?: string) => {
       setSelectedRegionId(region.region_id);
-      setSheetOpen(false);
 
       if (isAopOnlyRegion(region)) {
         const regionBbox = getRegionBounds(region);
@@ -450,41 +450,16 @@ export function VignobleMap({
     [aop, camera, handleAopClick],
   );
 
-  // Fit camera to a selected region, and re-fit when the bottom sheet height
-  // changes (e.g. history timeline loads into the footer).
-  useEffect(() => {
-    if (!map || !sheetOpen || !selectedRegion || subregionsMode) return;
-    const el = cardRef.current;
-    if (!el) return;
+  const selectRegion = (region: VignobleMapRegion) => {
+    setSelectedRegionId(region.region_id);
+    revealPanel();
+  };
 
-    const fit = () => {
-      const bottomInset = el.getBoundingClientRect().height;
-      const bounds = getRegionBounds(selectedRegion);
-      if (!bounds) return;
-      camera.fitToRegion(bounds, { bottomInset });
-      lastFittedRegionIdRef.current = selectedRegion.region_id;
-    };
-
-    const raf = requestAnimationFrame(fit);
-    const ro = new ResizeObserver(() => {
-      requestAnimationFrame(fit);
-    });
-    ro.observe(el);
-    return () => {
-      cancelAnimationFrame(raf);
-      ro.disconnect();
-    };
-  }, [map, sheetOpen, selectedRegion, subregionsMode, camera]);
-
-  // Keep the canvas size in sync when the sheet closes.
-  useEffect(() => {
-    if (sheetOpen) return;
-    try {
-      map?.resize();
-    } catch {
-      /* ignore */
-    }
-  }, [sheetOpen, map]);
+  const closeRegion = () => {
+    exitSubregions();
+    setSelectedRegionId(null);
+    camera.fitToFrance();
+  };
 
   // Initial focus from URL: select the region and jump straight into subregion
   // mode. Runs at most once, after the map is ready.
@@ -508,175 +483,166 @@ export function VignobleMap({
   ]);
 
   const aopOnly = isAopOnlyRegion(selectedRegion);
-  const hasPanelContent = Boolean(selectedSubregion || selectedAop);
-  const showAopList =
-    subregionsMode && layerMode === "aop" && aop.aopItems.length > 0;
-  const showBottomPanel = subregionsMode && (!aopOnly || Boolean(selectedAop) || showAopList);
-  const showDesktopLegendOverlay =
-    subregionsMode && !aopOnly && layerMode === "subregions";
+  const showAopList = subregionsMode && layerMode === "aop";
   const showGrandCruLegend =
     subregionsMode && layerMode === "aop" && aop.hasGrandCruMarkers;
   const aopListFilterLabel =
     selectedSubregion && layerMode === "aop" ? selectedSubregion.name : null;
   const aopListClearLabel = locale === "en" ? "Show all" : "Tout afficher";
   const aopListEmptyLabel =
-    locale === "en" ? "No AOPs in this subregion" : "Aucune AOP dans cette sous-région";
+    locale === "en"
+      ? "No AOPs in this subregion"
+      : "Aucune AOP dans cette sous-région";
+
+  const pickSubregion = (id: string) => {
+    subregions.select(id);
+    const bounds = subregions.findBoundsForId(id);
+    if (bounds) camera.fitToBounds(bounds, { padding: 26, maxZoom: 9.2 });
+  };
 
   return (
-    <div className="flex h-full flex-col gap-1 overflow-hidden md:gap-2">
-      <div
-        className={`relative ${showBottomPanel ? "h-[78%] md:h-[98%]" : "h-full"}`}
-      >
-        <div
-          ref={containerRef}
-          className={`${heightClassName} w-full overflow-hidden rounded-2xl`}
-        />
-
-        {sheetOpen && (
-          <RegionDetailCard
-            ref={cardRef}
-            region={selectedRegion}
-            locale={locale}
-            strings={strings}
-            discoverDisabled={subregions.loading || subregionsMode}
-            onClose={() => {
-              setSheetOpen(false);
-              setSelectedRegionId(null);
-              lastFittedRegionIdRef.current = null;
-              // Defensive: if we ever end up with both the sheet and subregions
-              // mounted, tear subregions down as well.
-              exitSubregions();
-              requestAnimationFrame(() => {
-                requestAnimationFrame(() => {
-                  try {
-                    map?.resize();
-                  } catch {
-                    /* ignore */
-                  }
-                  camera.fitToFrance();
-                });
-              });
-            }}
-            onDiscover={() => {
-              if (!selectedRegion) return;
-              void enterSubregions(selectedRegion);
-            }}
-          />
-        )}
-
-        {subregionsMode && (
-          <MapActionBar
-            backLabel={strings.backToRegions}
-            subregionsLabel={strings.subregionsLayer}
-            aopLabel={strings.aopLayer}
-            layerMode={layerMode}
-            aopLoading={aop.loading}
-            toggleDisabled={aopOnly}
-            onBack={() => {
-              exitSubregions();
-              camera.fitToFrance();
-              setSheetOpen(false);
-              setSelectedRegionId(null);
-            }}
-            onLayerModeChange={handleLayerModeChange}
-          />
-        )}
-
-        {!ready && <MapLoadingOverlay />}
-
-        {showDesktopLegendOverlay && (
-          <div className="pointer-events-none absolute inset-x-3 bottom-3 z-10 hidden md:flex md:bottom-12 md:justify-center">
-            <div className="pointer-events-auto w-fit max-w-full">
-              <SubregionLegend
-                items={subregions.legendItems}
-                onPick={(id) => {
-                  subregions.select(id);
-                  const b = subregions.findBoundsForId(id);
-                  if (b) camera.fitToBounds(b, { padding: 26, maxZoom: 9.2 });
-                }}
-              />
-            </div>
-          </div>
-        )}
-
-        {showGrandCruLegend && (
-          <div className="pointer-events-none absolute left-3 bottom-3 z-10 md:bottom-12">
-            <div className="pointer-events-auto">
-              <AopGrandCruLegend label={strings.grandCruLegend} />
-            </div>
-          </div>
-        )}
-
-        {showAopList && (
-          <div className="pointer-events-none absolute right-3 top-14 bottom-3 z-10 hidden md:flex md:flex-col md:items-end md:justify-start">
-            <div className="pointer-events-auto">
-              <AopListPanel
-                items={filteredAopItems}
-                onPick={handleAopListPick}
-                filterLabel={aopListFilterLabel}
-                onClearFilter={
-                  aopListFilterLabel ? clearSubregionFilter : undefined
-                }
-                clearFilterLabel={aopListClearLabel}
-                emptyLabel={aopListEmptyLabel}
-              />
-            </div>
-          </div>
-        )}
-      </div>
-
-      {showBottomPanel && (
-        <div
-          className={`min-h-0 flex-1 overflow-hidden md:flex-none ${!hasPanelContent ? "md:hidden" : ""}`}
-        >
-          {selectedSubregion && layerMode === "subregions" ? (
-            <SubregionDetailPanel
-              subregion={selectedSubregion}
-              locale={locale}
-              strings={strings}
-              onBack={() => {
-                subregions.select(null);
-                const all = subregionsBoundsRef.current;
-                if (all) {
-                  camera.fitToBounds(all, { padding: 22, maxZoom: 8 });
-                }
-              }}
+    <div className="atlas-layout">
+      <section className="atlas-map" aria-labelledby="atlas-map-title">
+        <div className="atlas-map-heading">
+          <p className="atlas-kicker">
+            {fr ? "Explorer les vignobles" : "Explore the vineyards"}
+          </p>
+          <h1 id="atlas-map-title">
+            {selectedRegion
+              ? atlasCopy.selectedMapTitle ||
+                (fr
+                  ? "Le vin commence\npar un lieu."
+                  : "Wine begins\nwith a place.")
+              : atlasCopy.mapTitle ||
+                (fr
+                  ? "Cliquez sur une région, pour en découvrir tous ses secrets…"
+                  : "Select a region to discover its secrets.")}
+          </h1>
+          <p className="atlas-map-location">
+            {fr ? "France / Régions viticoles" : "France / Wine regions"}
+          </p>
+        </div>
+        <div className="atlas-map-canvas">
+          <div ref={containerRef} className="atlas-mapbox" />
+          {!ready && <MapLoadingOverlay />}
+          {subregionsMode && (
+            <MapActionBar
+              backLabel={strings.backToRegions}
+              subregionsLabel={strings.subregionsLayer}
+              aopLabel={strings.aopLayer}
+              layerMode={layerMode}
+              aopLoading={aop.loading}
+              toggleDisabled={aopOnly}
+              onBack={closeRegion}
+              onLayerModeChange={handleLayerModeChange}
             />
-          ) : selectedAop ? (
-            <AopDetailPanel
-              aop={selectedAop}
-              loading={selectedAopLoading}
-              locale={locale}
-              strings={strings}
-              onBack={handleAopBack}
-            />
-          ) : showAopList ? (
-            <div className="h-full min-h-0 md:hidden">
-              <AopListPanel
-                items={filteredAopItems}
-                onPick={handleAopListPick}
-                filterLabel={aopListFilterLabel}
-                onClearFilter={
-                  aopListFilterLabel ? clearSubregionFilter : undefined
-                }
-                clearFilterLabel={aopListClearLabel}
-                emptyLabel={aopListEmptyLabel}
-              />
-            </div>
+          )}
+          <div className="atlas-zoom">
+            <button
+              type="button"
+              aria-label={fr ? "Zoom avant" : "Zoom in"}
+              disabled={!ready || !map}
+              onClick={() => map.zoomIn()}
+            >
+              <Plus size={18} aria-hidden="true" />
+            </button>
+            <button
+              type="button"
+              aria-label={fr ? "Zoom arrière" : "Zoom out"}
+              disabled={!ready || !map}
+              onClick={() => map.zoomOut()}
+            >
+              <Minus size={18} aria-hidden="true" />
+            </button>
+          </div>
+        </div>
+        <div className="atlas-map-legend">
+          {showGrandCruLegend ? (
+            <AopGrandCruLegend label={strings.grandCruLegend} />
           ) : (
-            <div className="h-full min-h-0 md:hidden">
-              <SubregionLegend
-                items={subregions.legendItems}
-                onPick={(id) => {
-                  subregions.select(id);
-                  const b = subregions.findBoundsForId(id);
-                  if (b) camera.fitToBounds(b, { padding: 26, maxZoom: 9.2 });
-                }}
-              />
-            </div>
+            <>
+              <span aria-hidden="true" />
+              {selectedRegion
+                ? fr
+                  ? "Région sélectionnée"
+                  : "Selected region"
+                : fr
+                  ? "Vignoble à explorer"
+                  : "Vineyard to explore"}
+            </>
           )}
         </div>
-      )}
+      </section>
+      <aside
+        ref={sideRef}
+        className="atlas-side"
+        aria-label={fr ? "Explorer le vignoble" : "Explore the vineyard"}
+      >
+        {selectedAop ? (
+          <AopDetailPanel
+            aop={selectedAop}
+            loading={selectedAopLoading}
+            locale={locale}
+            strings={strings}
+            onBack={handleAopBack}
+          />
+        ) : selectedSubregion && layerMode === "subregions" ? (
+          <SubregionDetailPanel
+            subregion={selectedSubregion}
+            locale={locale}
+            strings={strings}
+            onBack={clearSubregionFilter}
+          />
+        ) : selectedRegion ? (
+          <>
+            <AtlasRegionPanel
+              key={selectedRegion.region_id}
+              region={selectedRegion}
+              locale={locale}
+              initialTab={showAopList ? "appellations" : "overview"}
+              onClose={closeRegion}
+              onZoom={() => {
+                if (subregionsMode) {
+                  const bounds = getRegionBounds(selectedRegion);
+                  if (bounds) camera.fitToBounds(bounds);
+                } else void enterSubregions(selectedRegion);
+              }}
+            />
+            {showAopList && aop.aopItems.length > 0 && (
+              <div className="atlas-map-side-tools">
+                <AopListPanel
+                  items={filteredAopItems}
+                  onPick={handleAopListPick}
+                  filterLabel={aopListFilterLabel}
+                  onClearFilter={
+                    aopListFilterLabel ? clearSubregionFilter : undefined
+                  }
+                  clearFilterLabel={aopListClearLabel}
+                  emptyLabel={aopListEmptyLabel}
+                />
+              </div>
+            )}
+            {subregionsMode &&
+              layerMode === "subregions" &&
+              subregions.legendItems.length > 0 && (
+                <div className="atlas-map-side-tools">
+                  <SubregionLegend
+                    items={subregions.legendItems}
+                    onPick={pickSubregion}
+                  />
+                </div>
+              )}
+          </>
+        ) : (
+          <AtlasIntro
+            locale={locale}
+            copy={copy}
+            regions={regions}
+            featured={featured}
+            onSelect={selectRegion}
+          />
+        )}
+      </aside>
     </div>
   );
 }
