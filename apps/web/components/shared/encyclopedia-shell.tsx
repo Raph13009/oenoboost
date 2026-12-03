@@ -8,27 +8,31 @@ import "@/features/cepages/components/cepages.css";
 export async function EncyclopediaShell({
   children,
   section,
+  protectContent = true,
 }: {
   children: React.ReactNode;
-  section: "cepages" | "sols";
+  section: "cepages" | "sols" | "climat";
+  protectContent?: boolean;
 }) {
   const [locale, user] = await Promise.all([getServerLocale(), getCurrentUser()]);
   const fr = locale === "fr";
   return (
-    <div className={section === "sols" ? "cepages soils" : "cepages"}>
+    <div className={section === "cepages" ? "cepages" : `cepages ${section === "sols" ? "soils" : "climate-profile-shell"}`}>
       <header className="cepages-header cepages-shell">
         <Link href="/" className="cepages-brand">OenoBoost</Link>
         <nav className="cepages-nav" aria-label={fr ? "Navigation principale" : "Main navigation"}>
           <Link href="/">{fr ? "Découvrir" : "Discover"}</Link>
           <Link href="/cepages" aria-current={section === "cepages" ? "page" : undefined}>{fr ? "Cépages" : "Grapes"}</Link>
           <Link href="/vignoble">{fr ? "Régions" : "Regions"}</Link>
-          {section === "sols" ? (
-            <>
-              <Link href="/climat">{fr ? "Climats" : "Climates"}</Link>
-              <Link href="/sols" aria-current="page">{fr ? "Sols" : "Soils"}</Link>
-            </>
-          ) : (
+          {section === "cepages" ? (
             <Link href="/dictionnaire">{fr ? "Apprendre" : "Learn"}</Link>
+          ) : (
+            <Link href="/climat" aria-current={section === "climat" ? "true" : undefined}>
+              {fr ? "Climats" : "Climates"}
+            </Link>
+          )}
+          {section === "sols" && (
+            <Link href="/sols" aria-current="page">{fr ? "Sols" : "Soils"}</Link>
           )}
         </nav>
         <div className="cepages-account">
@@ -43,7 +47,7 @@ export async function EncyclopediaShell({
         </div>
       </header>
       <div className="cepages-main cepages-shell">
-        <EducationalProtectedLayout>{children}</EducationalProtectedLayout>
+        {protectContent ? <EducationalProtectedLayout>{children}</EducationalProtectedLayout> : children}
       </div>
       <footer className="cepages-footer">
         <div className="cepages-shell">

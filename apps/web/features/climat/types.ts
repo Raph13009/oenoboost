@@ -40,3 +40,14 @@ export type ClimateMapFeatureCollection = {
     geometry: GeoJSON.MultiPolygon | GeoJSON.Polygon;
   }>;
 };
+
+type ClimateProfileText = Partial<Record<
+  "subtitle" | "definitionTitle" | "characteristicsTitle" | "temperatureTitle" |
+  "rainfallTitle" | "sunshineTitle" | "riskTitle" | "metricsNote" | "vineTitle" |
+  "regionsTitle" | "regionsNote" | "grapesTitle" | "footerNote",
+  string
+>> & {
+  grapes?: Record<string, { subtitle?: string; description?: string }>;
+};
+
+export type ClimateProfileCopy = Partial<Record<"fr" | "en", ClimateProfileText>>;
