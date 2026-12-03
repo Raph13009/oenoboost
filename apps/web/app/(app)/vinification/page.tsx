@@ -1,8 +1,11 @@
+import { VinificationHub } from "@/features/vinification/components/vinification-hub";
+import {
+  getHubVinificationTypes,
+  getVinificationStepCount,
+} from "@/features/vinification/queries/vinification.queries";
+import { isVinificationAvailable } from "@/features/vinification/utils";
 import { getDictionary } from "@/lib/i18n/get-dictionary";
 import { getServerLocale } from "@/lib/i18n/server";
-import { VinificationCarousel } from "@/features/vinification/components/vinification-carousel";
-import { VinificationScrollLock } from "@/features/vinification/components/vinification-scroll-lock";
-import { getPublishedVinificationTypes } from "@/features/vinification/queries/vinification.queries";
 
 export const metadata = {
   title: "Vinification — OenoBoost",
@@ -11,42 +14,37 @@ export const metadata = {
 export default async function VinificationPage() {
   const locale = await getServerLocale();
   const dict = await getDictionary(locale);
-  const types = await getPublishedVinificationTypes();
+  const types = await getHubVinificationTypes();
+
+  const stepCountsEntries = await Promise.all(
+    types.filter(isVinificationAvailable).map(async (type) => {
+      const count = await getVinificationStepCount(type.id);
+      return [type.id, count] as const;
+    }),
+  );
+  const stepCounts = Object.fromEntries(stepCountsEntries);
 
   return (
-    <>
-      <VinificationScrollLock />
-      <div
-        className={
-          types.length > 0
-            ? "flex min-h-0 flex-col gap-4 md:gap-6"
-            : "flex min-h-[calc(100dvh-3.5rem)] flex-col gap-8 md:min-h-0"
-        }
-      >
-        <header className="flex shrink-0 flex-col gap-2 md:gap-3">
-          <h1 className="font-heading text-3xl font-semibold md:text-4xl">
-            {dict.vinification.title}
-          </h1>
-          <p className="max-w-2xl text-[15px] leading-relaxed text-neutral-600 md:text-base">
-            {dict.vinification.intro}
-          </p>
-        </header>
-
-        {types.length === 0 ? (
-          <p className="flex min-h-[16rem] items-center justify-center text-center text-muted-foreground">
-            {dict.common.empty}
-          </p>
-        ) : (
-          <div className="-mx-6 w-[calc(100%+3rem)] flex-none shrink-0 self-stretch pb-2 md:mx-0 md:ml-[calc(50%-50vw)] md:w-screen md:max-w-[100vw] md:pb-4">
-            <VinificationCarousel
-              types={types}
-              prevLabel={dict.vinification.carouselPrevAria}
-              nextLabel={dict.vinification.carouselNextAria}
-              cardPlaceholder={dict.vinification.cardPlaceholder}
-            />
-          </div>
-        )}
-      </div>
-    </>
+    <VinificationHub
+      types={types}
+      locale={locale}
+      stepCounts={stepCounts}
+      labels={{
+        eyebrow: dict.vinification.hubEyebrow,
+        title: dict.vinification.hubTitle,
+        intro: dict.vinification.hubIntro,
+        kicker: dict.vinification.hubKicker,
+        discoverSteps: dict.vinification.discoverSteps,
+        comingSoon: dict.vinification.comingSoon,
+        stepsToExplore: dict.vinification.stepsToExplore,
+        processTitle: dict.vinification.processTitle,
+        process1Title: dict.vinification.process1Title,
+        process1Body: dict.vinification.process1Body,
+        process2Title: dict.vinification.process2Title,
+        process2Body: dict.vinification.process2Body,
+        process3Title: dict.vinification.process3Title,
+        process3Body: dict.vinification.process3Body,
+      }}
+    />
   );
 }
