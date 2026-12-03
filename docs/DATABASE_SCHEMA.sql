@@ -365,3 +365,16 @@ CREATE TABLE public.tasting_sheets (
   created_at timestamptz NOT NULL DEFAULT now(),
   updated_at timestamptz NOT NULL DEFAULT now()
 );
+
+-- Issue #44 — public editorial copy for the AOP atlas.
+-- key = 'page' or a wine region slug. CMS writes with the service role.
+CREATE TABLE public.vignoble_atlas_copy (
+  key text PRIMARY KEY CHECK (key ~ '^[a-z0-9]+(-[a-z0-9]+)*$'),
+  copy jsonb NOT NULL DEFAULT '{}'::jsonb CHECK (jsonb_typeof(copy) = 'object')
+);
+ALTER TABLE public.vignoble_atlas_copy ENABLE ROW LEVEL SECURITY;
+CREATE POLICY vignoble_atlas_copy_read ON public.vignoble_atlas_copy
+  FOR SELECT TO anon, authenticated USING (true);
+REVOKE ALL ON public.vignoble_atlas_copy FROM anon, authenticated;
+GRANT SELECT ON public.vignoble_atlas_copy TO anon, authenticated;
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.vignoble_atlas_copy TO service_role;

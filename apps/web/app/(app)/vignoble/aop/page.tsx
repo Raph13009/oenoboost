@@ -2,6 +2,7 @@ import Link from "next/link";
 import { ArrowLeft, ArrowRight } from "lucide-react";
 import { getServerLocale } from "@/lib/i18n/server";
 import { getDictionary } from "@/lib/i18n/get-dictionary";
+import { getAtlasCopy } from "@/features/vignoble/queries/atlas-copy.queries";
 import { buildAopDetailHref } from "@/features/vignoble/lib/aop-slug";
 import { getAopBrowseItems } from "@/features/vignoble/queries/aop-navigation.queries";
 import { AopFilters } from "@/features/vignoble/components/aop-filters";
@@ -10,7 +11,11 @@ import { getCurrentUser } from "@/lib/auth/session";
 import { getFavoritedContentIds } from "@/features/favorites/queries/favorites.queries";
 
 type Props = {
-  searchParams?: Promise<{ region?: string; subregion?: string; from?: string }>;
+  searchParams?: Promise<{
+    region?: string;
+    subregion?: string;
+    from?: string;
+  }>;
 };
 
 export default async function AopListPage({ searchParams }: Props) {
@@ -18,10 +23,11 @@ export default async function AopListPage({ searchParams }: Props) {
   const dict = await getDictionary(locale);
   const qp = (await searchParams) ?? {};
 
-  const data = await getAopBrowseItems({
-    regionId: qp.region,
-    subregionId: qp.subregion,
-  });
+  const [data, copy] = await Promise.all([
+    getAopBrowseItems({ regionId: qp.region, subregionId: qp.subregion }),
+    getAtlasCopy("page"),
+  ]);
+  const atlasCopy = { ...copy.fr, ...copy[locale] };
 
   const user = await getCurrentUser();
   const favIds = user
@@ -47,7 +53,8 @@ export default async function AopListPage({ searchParams }: Props) {
   };
 
   const backHref = qp.from === "home" ? "/" : "/vignoble";
-  const backLabel = qp.from === "home" ? dict.common.back : dict.vignoble.backToRegions;
+  const backLabel =
+    qp.from === "home" ? dict.common.back : dict.vignoble.backToRegions;
 
   return (
     <div className="vs-page vs-bleed -mx-6 -mt-5 min-h-[calc(100dvh-3.5rem)] pb-16 lg:-mx-8">
@@ -63,15 +70,25 @@ export default async function AopListPage({ searchParams }: Props) {
         <section className="mt-8 grid gap-8 border-b border-[var(--vs-line)] pb-10 lg:grid-cols-[1.35fr_0.65fr] lg:items-end">
           <div>
             <p className="vs-eyebrow text-[var(--vs-ink)]">
-              {dict.vignoble.aopHeroEyebrow}
+              {atlasCopy.catalogEyebrow || dict.vignoble.aopHeroEyebrow}
             </p>
             <h1 className="mt-5 font-heading text-[clamp(2.6rem,6vw,4.5rem)] font-medium leading-[0.95] tracking-[-0.04em] text-[var(--vs-ink)]">
-              {dict.vignoble.aopHeroTitleBefore}
-              <br />
-              <em className="italic">{dict.vignoble.aopHeroTitleEmphasis}</em>
+              {atlasCopy.catalogTitle ? (
+                <span className="whitespace-pre-line">
+                  {atlasCopy.catalogTitle}
+                </span>
+              ) : (
+                <>
+                  {dict.vignoble.aopHeroTitleBefore}
+                  <br />
+                  <em className="italic">
+                    {dict.vignoble.aopHeroTitleEmphasis}
+                  </em>
+                </>
+              )}
             </h1>
             <p className="mt-6 max-w-xl font-heading text-[17px] leading-[1.7] text-[var(--vs-sage)]">
-              {dict.vignoble.aopHeroLead}
+              {atlasCopy.catalogSubtitle || dict.vignoble.aopHeroLead}
             </p>
           </div>
           <Link
@@ -79,7 +96,7 @@ export default async function AopListPage({ searchParams }: Props) {
             className="flex items-center justify-between gap-5 rounded-[14px] bg-[var(--vs-ink)] px-6 py-8 text-[var(--vs-paper)] transition-colors hover:bg-[var(--vs-ink-deep)] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--vs-ink)]"
           >
             <span className="font-heading text-2xl leading-tight">
-              {dict.vignoble.aopExploreMap}
+              {atlasCopy.catalogMapLabel || dict.vignoble.aopExploreMap}
             </span>
             <ArrowRight aria-hidden="true" className="size-5 shrink-0" />
           </Link>
@@ -101,14 +118,15 @@ export default async function AopListPage({ searchParams }: Props) {
           ) : (
             <div className="mt-8 flex flex-col gap-3">
               {data.items.map((item) => {
-                const href = item.status === "published" && item.region_slug
-                  ? buildAopDetailHref(item.region_slug, item.slug, {
-                      from: "list",
-                      subregion: item.subregion_slug,
-                      listRegion: qp.region,
-                      listSubregion: qp.subregion,
-                    })
-                  : "";
+                const href =
+                  item.status === "published" && item.region_slug
+                    ? buildAopDetailHref(item.region_slug, item.slug, {
+                        from: "list",
+                        subregion: item.subregion_slug,
+                        listRegion: qp.region,
+                        listSubregion: qp.subregion,
+                      })
+                    : "";
                 return (
                   <AopBrowseCard
                     key={item.id}

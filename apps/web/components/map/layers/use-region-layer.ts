@@ -13,6 +13,7 @@ type RegionLayerFeature = {
   properties: {
     region_slug: string;
     color_hex: string;
+    highlighted: boolean;
     name: string;
   };
   geometry: GeoJSON.MultiPolygon;
@@ -120,9 +121,11 @@ export function useRegionLayer(
           "fill-color": ["get", "color_hex"],
           "fill-opacity": [
             "case",
+            ["get", "highlighted"],
+            0.9,
             ["boolean", ["feature-state", "hover"], false],
-            0.86,
-            0.62,
+            0.78,
+            0.54,
           ],
           // Extra subtle stroke to keep the map premium (almost invisible).
           "fill-outline-color": "rgba(124,39,54,0.015)",
