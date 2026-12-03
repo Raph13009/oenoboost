@@ -8,6 +8,8 @@ import { ClimateDetail } from "@/features/climat/components/climate-detail";
 import { isClimateFavorited } from "@/features/climat/queries/climate-favorites.queries";
 import {
   getClimateBySlug,
+  getClimateProfileCopy,
+  getClimateProfilePosition,
   getRelatedGrapesForClimate,
   getRelatedRegionsForClimate,
 } from "@/features/climat/queries/climat.queries";
@@ -29,30 +31,30 @@ export default async function ClimateDetailPage({
   const climate = await getClimateBySlug(slug);
   if (!climate) notFound();
 
-  const [relatedRegions, relatedGrapes, user] = await Promise.all([
-    getRelatedRegionsForClimate(climate.id),
-    getRelatedGrapesForClimate(climate.id),
-    getCurrentUser(),
+  const user = await getCurrentUser();
+  const locked = climate.is_premium && user?.plan !== "premium";
+  const [relatedRegions, relatedGrapes, initialFavorited, copy, position] = await Promise.all([
+    locked ? [] : getRelatedRegionsForClimate(climate.id),
+    locked ? [] : getRelatedGrapesForClimate(climate.id),
+    user ? isClimateFavorited(user.id, climate.id) : false,
+    locked ? {} : getClimateProfileCopy(climate.id),
+    getClimateProfilePosition(climate.id),
   ]);
-
-  const initialFavorited = user
-    ? await isClimateFavorited(user.id, climate.id)
-    : false;
 
   const isFromFavorites = qp.from === "favorites";
   const backHref = isFromFavorites ? "/profil/favoris" : "/climat";
   const backLabel = isFromFavorites
     ? dict.favorites.backToFavorites
-    : dict.climat.backToClimates;
+    : locale === "fr" ? "Tous les climats" : "All climates";
 
   return (
-    <div className="flex flex-col gap-6">
-      <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+    <>
+      <div className="cepages-back">
         <Link
           href={backHref}
-          className="inline-flex items-center gap-1 text-sm text-muted-foreground transition-colors hover:text-wine"
+          className="cepages-back-link"
         >
-          <ArrowLeft className="h-4 w-4" />
+          <ArrowLeft size={14} aria-hidden="true" />
           {backLabel}
         </Link>
         {isFromFavorites ? (
@@ -72,7 +74,11 @@ export default async function ClimateDetailPage({
         relatedGrapes={relatedGrapes}
         emptyRegionsLabel={dict.climat.noRelatedRegions}
         emptyGrapesLabel={dict.climat.noRelatedGrapes}
-        userPlan={user?.plan === "premium" ? "premium" : "free"}
+        locked={locked}
+        copy={copy}
+        position={position}
+        backHref={backHref}
+        backLabel={backLabel}
         favorite={{
           climateId: climate.id,
           climateSlug: climate.slug,
@@ -110,6 +116,6 @@ export default async function ClimateDetailPage({
           premiumBadge: dict.climat.premiumBadge,
         }}
       />
-    </div>
+    </>
   );
 }
