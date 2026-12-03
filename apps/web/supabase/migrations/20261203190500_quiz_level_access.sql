@@ -32,6 +32,50 @@ CREATE POLICY quiz_questions_level_guard ON public.quiz_questions
     status = 'published' AND public.can_access_quiz_level(type::text, is_premium)
   );
 
+ALTER TABLE public.quiz_sessions ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.quiz_answers ENABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS quiz_sessions_owner ON public.quiz_sessions;
+CREATE POLICY quiz_sessions_owner ON public.quiz_sessions
+  FOR SELECT TO authenticated USING (user_id = (SELECT auth.uid()));
+
+DROP POLICY IF EXISTS quiz_sessions_owner_guard ON public.quiz_sessions;
+CREATE POLICY quiz_sessions_owner_guard ON public.quiz_sessions
+  AS RESTRICTIVE FOR ALL TO anon, authenticated
+  USING (user_id = (SELECT auth.uid()))
+  WITH CHECK (user_id = (SELECT auth.uid()));
+
+DROP POLICY IF EXISTS quiz_sessions_owner_insert ON public.quiz_sessions;
+CREATE POLICY quiz_sessions_owner_insert ON public.quiz_sessions
+  FOR INSERT TO authenticated WITH CHECK (user_id = (SELECT auth.uid()));
+
+DROP POLICY IF EXISTS quiz_answers_owner ON public.quiz_answers;
+CREATE POLICY quiz_answers_owner ON public.quiz_answers
+  FOR SELECT TO authenticated USING (
+    EXISTS (
+      SELECT 1 FROM public.quiz_sessions AS session
+      WHERE session.id = quiz_answers.session_id AND session.user_id = (SELECT auth.uid())
+    )
+  );
+
+DROP POLICY IF EXISTS quiz_answers_owner_guard ON public.quiz_answers;
+CREATE POLICY quiz_answers_owner_guard ON public.quiz_answers
+  AS RESTRICTIVE FOR ALL TO anon, authenticated USING (
+    EXISTS (
+      SELECT 1 FROM public.quiz_sessions AS session
+      WHERE session.id = quiz_answers.session_id AND session.user_id = (SELECT auth.uid())
+    )
+  );
+
+DROP POLICY IF EXISTS quiz_answers_owner_insert ON public.quiz_answers;
+CREATE POLICY quiz_answers_owner_insert ON public.quiz_answers
+  FOR INSERT TO authenticated WITH CHECK (
+    EXISTS (
+      SELECT 1 FROM public.quiz_sessions AS session
+      WHERE session.id = quiz_answers.session_id AND session.user_id = (SELECT auth.uid())
+    )
+  );
+
 DROP POLICY IF EXISTS quiz_sessions_level_guard ON public.quiz_sessions;
 CREATE POLICY quiz_sessions_level_guard ON public.quiz_sessions
   AS RESTRICTIVE FOR INSERT TO authenticated WITH CHECK (
