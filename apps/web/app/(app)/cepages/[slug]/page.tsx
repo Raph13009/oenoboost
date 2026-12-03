@@ -26,25 +26,31 @@ export default async function GrapeDetailPage({ params, searchParams }: Props) {
   if (!grape) notFound();
 
   const user = await getCurrentUser();
+  const locked = grape.is_premium && user?.plan !== "premium";
   const [initialFavorited, emblematicAops] = await Promise.all([
     user ? isGrapeFavorited(user.id, grape.id) : Promise.resolve(false),
-    getEmblematicAopsForGrape(grape.id),
+    locked ? Promise.resolve([]) : getEmblematicAopsForGrape(grape.id),
   ]);
 
   const isFromFavorites = qp.from === "favorites";
-  const backHref = isFromFavorites ? "/profil/favoris" : "/cepages";
-  const backLabel = isFromFavorites
-    ? dict.favorites.backToFavorites
+  const category = grape.type === "red" || grape.type === "white" ? grape.type : null;
+  const backHref = isFromFavorites
+    ? "/profil/favoris"
+    : category ? `/cepages?type=${category}` : "/cepages";
+  const fr = locale === "fr";
+  const backLabel = isFromFavorites ? dict.favorites.backToFavorites
+    : category === "red" ? (fr ? "Tous les cépages rouges" : "All red grapes")
+    : category === "white" ? (fr ? "Tous les cépages blancs" : "All white grapes")
     : dict.cepages.backToGrapes;
 
   return (
-    <div className="flex flex-col gap-6">
-      <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+    <>
+      <div className="cepages-back">
         <Link
           href={backHref}
-          className="inline-flex items-center gap-1 text-sm text-muted-foreground transition-colors hover:text-wine"
+          className="cepages-back-link"
         >
-          <ArrowLeft className="h-4 w-4" />
+          <ArrowLeft size={14} aria-hidden="true" />
           {backLabel}
         </Link>
         {isFromFavorites && (
@@ -61,7 +67,10 @@ export default async function GrapeDetailPage({ params, searchParams }: Props) {
         grape={grape}
         locale={locale}
         emblematicAops={emblematicAops}
-        userPlan={user?.plan === "premium" ? "premium" : "free"}
+        locked={locked}
+        backHref={backHref}
+        backLabel={backLabel}
+        loginHref={`/login?next=${encodeURIComponent(`/cepages/${grape.slug}`)}`}
         favorite={{
           grapeId: grape.id,
           grapeSlug: grape.slug,
@@ -87,26 +96,24 @@ export default async function GrapeDetailPage({ params, searchParams }: Props) {
         }}
         labels={{
           origin: dict.cepages.origin,
-          history: dict.cepages.history,
           characteristics: dict.cepages.characteristics,
           tasting: dict.cepages.tasting,
           productionRegions: dict.cepages.productionRegions,
           crossings: dict.cepages.crossings,
           emblematicWines: dict.cepages.emblematicWines,
-          noEmblematicAops: dict.cepages.noEmblematicAops,
           grapeGlobe: dict.cepages.grapeGlobe,
           mapUnavailable: dict.cepages.mapUnavailable,
           profileTitle: dict.cepages.profileTitle,
           radarAcidity: dict.cepages.radarAcidity,
-          radarBody: dict.cepages.radarBody,
+          radarBody: fr ? "Puissance" : "Body",
           radarAromaticIntensity: dict.cepages.radarAromaticIntensity,
           radarTannins: dict.cepages.radarTannins,
-          radarAlcoholPotential: dict.cepages.radarAlcoholPotential,
+          radarAlcoholPotential: fr ? "Potentiel alcool" : dict.cepages.radarAlcoholPotential,
           red: dict.cepages.red,
           white: dict.cepages.white,
           rose: dict.cepages.rose,
         }}
       />
-    </div>
+    </>
   );
 }

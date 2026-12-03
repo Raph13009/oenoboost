@@ -378,3 +378,13 @@ CREATE POLICY vignoble_atlas_copy_read ON public.vignoble_atlas_copy
 REVOKE ALL ON public.vignoble_atlas_copy FROM anon, authenticated;
 GRANT SELECT ON public.vignoble_atlas_copy TO anon, authenticated;
 GRANT SELECT, INSERT, UPDATE, DELETE ON public.vignoble_atlas_copy TO service_role;
+ALTER TABLE public.grapes
+  ADD COLUMN IF NOT EXISTS profile_copy_fr jsonb
+    CHECK (profile_copy_fr IS NULL OR jsonb_typeof(profile_copy_fr) = 'object'),
+  ADD COLUMN IF NOT EXISTS profile_copy_en jsonb
+    CHECK (profile_copy_en IS NULL OR jsonb_typeof(profile_copy_en) = 'object');
+
+COMMENT ON COLUMN public.grapes.profile_copy_fr IS
+  'French grape profile subtitle, essentials, editorial headings and country notes.';
+COMMENT ON COLUMN public.grapes.profile_copy_en IS
+  'English grape profile subtitle, essentials, editorial headings and country notes.';
