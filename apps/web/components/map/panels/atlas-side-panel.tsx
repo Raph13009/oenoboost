@@ -204,9 +204,25 @@ export function AtlasRegionPanel({
         ))}
       </div>
       {loading && (
-        <p role="status" className="atlas-body">
-          {fr ? "Chargement…" : "Loading…"}
-        </p>
+        <div role="status">
+          <span className="sr-only">{fr ? "Chargement…" : "Loading…"}</span>
+          <div
+            aria-hidden="true"
+            className="atlas-region-skeleton motion-safe:animate-pulse"
+          >
+            <div className="h-5 w-3/5" />
+            <div className="h-3 w-4/5" />
+            <div className={tab === "overview" ? "grid grid-cols-3 gap-3" : "grid gap-3"}>
+              {[1, 2, 3].map((row) => (
+                <div
+                  key={row}
+                  className={tab === "history" ? "h-14" : "h-10"}
+                />
+              ))}
+            </div>
+            {tab === "overview" && <div className="h-20 w-full" />}
+          </div>
+        </div>
       )}
       {failed && (
         <p role="alert" className="atlas-body">

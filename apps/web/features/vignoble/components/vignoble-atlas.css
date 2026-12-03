@@ -329,6 +329,15 @@ a.atlas-feature:hover > span {
 .atlas-region-body h3 + .atlas-body {
   margin-top: 12px;
 }
+.atlas-region-skeleton {
+  display: grid;
+  gap: 14px;
+}
+.atlas-region-skeleton > :not(.grid),
+.atlas-region-skeleton > .grid > div {
+  border-radius: 3px;
+  background: var(--atlas-line);
+}
 .atlas-region-stats {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
