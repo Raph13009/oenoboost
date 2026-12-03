@@ -1,153 +1,147 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { ArrowDown, ArrowRight, ArrowUp, ArrowUpRight, Search } from "lucide-react";
+import { useState } from "react";
 import { stripHtmlToText } from "@/components/shared/rich-text-utils";
 import { getContent } from "@/lib/i18n/get-content";
 import type { Locale } from "@/lib/i18n/config";
 import type { Grape } from "../types";
-import type { GrapeFavoriteLabels } from "./grape-favorite-button";
-import { GrapeFavoriteButton } from "./grape-favorite-button";
+import { GrapeFavoriteButton, type GrapeFavoriteLabels } from "./grape-favorite-button";
+import { GrapePremiumButton } from "./grape-premium-button";
 
-function plainField(input: string | null) {
-  if (!input) return "";
-  return stripHtmlToText(input);
+type CatalogGrape = Pick<Grape, "id" | "slug" | "name_fr" | "name_en"> & {
+  regions: string | null;
+  title?: string;
+  aromas?: string;
+};
+
+function normalize(text: string) {
+  return text.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "");
 }
 
-function extractRegionTokens(input: string | null) {
-  const plain = plainField(input);
-  if (!plain) return [];
-  return plain
-    .split(/[,;/|]/g)
-    .map((r) => r.trim())
-    .filter(Boolean);
-}
-
-function shortText(input: string | null, max = 80) {
-  const plain = plainField(input);
-  if (!plain) return "...";
-  if (plain.length <= max) return plain;
-  return `${plain.slice(0, max).trim()}...`;
-}
-
-type GrapesListProps = {
-  grapes: Grape[];
+export function GrapesList({
+  grapes,
+  type,
+  locale,
+  labels,
+  favoriteList,
+}: {
+  grapes: CatalogGrape[];
+  type: "red" | "white";
   locale: Locale;
-  labels: {
-    searchPlaceholder: string;
-    allRegions: string;
-  };
+  labels: { searchPlaceholder: string; allRegions: string };
   favoriteList: {
     favoritedIds: string[];
     isLoggedIn: boolean;
     favoriteLabels: GrapeFavoriteLabels;
   };
-};
-
-export function GrapesList({
-  grapes,
-  locale,
-  labels,
-  favoriteList,
-}: GrapesListProps) {
+}) {
+  const fr = locale === "fr";
   const [search, setSearch] = useState("");
   const [region, setRegion] = useState("");
-
-  const favoritedSet = useMemo(
-    () => new Set(favoriteList.favoritedIds),
-    [favoriteList.favoritedIds],
-  );
-
-  const regionOptions = useMemo(() => {
-    const set = new Set<string>();
-    for (const grape of grapes) {
-      const regions = extractRegionTokens(
-        locale === "fr" ? grape.production_regions_fr : grape.production_regions_en,
-      );
-      for (const r of regions) set.add(r);
-    }
-    return Array.from(set).sort((a, b) => a.localeCompare(b));
-  }, [grapes, locale]);
-
-  const filtered = useMemo(() => {
-    const q = search.trim().toLowerCase();
-    return grapes.filter((grape) => {
-      const nameFr = grape.name_fr.toLowerCase();
-      const nameEn = grape.name_en.toLowerCase();
-      const textRegion = plainField(
-        locale === "fr" ? grape.production_regions_fr : grape.production_regions_en,
-      ).toLowerCase();
-
-      const matchesSearch = !q || nameFr.includes(q) || nameEn.includes(q);
-      const matchesRegion =
-        !region || (textRegion ? textRegion.includes(region.toLowerCase()) : false);
-
-      return matchesSearch && matchesRegion;
-    });
-  }, [grapes, locale, region, search]);
+  const [ascending, setAscending] = useState(true);
+  const names = new Intl.Collator(locale, { sensitivity: "base" });
+  const query = normalize(search.trim());
+  const favorited = new Set(favoriteList.favoritedIds);
+  const items = grapes.map((grape) => ({
+    ...grape,
+    name: getContent(grape, "name", locale),
+    regions: grape.regions
+      ? stripHtmlToText(grape.regions).split(/[,;/|]/).map((token) => token.trim()).filter(Boolean)
+      : [],
+  }));
+  const regions = [...new Set(items.flatMap((grape) => grape.regions))].sort(names.compare);
+  const filtered = items
+    .filter((grape) =>
+      (!region || grape.regions.includes(region)) &&
+      (!query || normalize(grape.name_fr).includes(query) || normalize(grape.name_en ?? "").includes(query)),
+    )
+    .sort((a, b) => (ascending ? 1 : -1) * names.compare(a.name, b.name));
+  const colorLabel = type === "red" ? (fr ? "Rouge" : "Red") : (fr ? "Blanc" : "White");
 
   return (
-    <div className="flex flex-col gap-4">
-      <div className="flex flex-col gap-3">
-        <input
-          type="text"
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          placeholder={labels.searchPlaceholder}
-          className="rounded-md border border-border bg-background px-3 py-2 text-sm"
-        />
-        <select
-          value={region}
-          onChange={(e) => setRegion(e.target.value)}
-          className="rounded-md border border-border bg-background px-3 py-2 text-sm"
-        >
-          <option value="">{labels.allRegions}</option>
-          {regionOptions.map((option) => (
-            <option key={option} value={option}>
-              {option}
-            </option>
-          ))}
-        </select>
+    <>
+      <div className="cepages-catalog-toolbar">
+        <label className="cepages-search">
+          <Search size={22} aria-hidden="true" />
+          <span className="sr-only">{labels.searchPlaceholder}</span>
+          <input
+            type="search"
+            value={search}
+            onChange={(event) => setSearch(event.target.value)}
+            placeholder={labels.searchPlaceholder}
+          />
+        </label>
+        <Link href="/cepages?type=red" aria-current={type === "red" ? "page" : undefined} className="cepages-outline">
+          {fr ? "Rouges" : "Reds"}
+        </Link>
+        <Link href="/cepages?type=white" aria-current={type === "white" ? "page" : undefined} className="cepages-outline">
+          {fr ? "Blancs" : "Whites"}
+        </Link>
+      </div>
+      <div className="cepages-catalog-meta">
+        <p aria-live="polite">
+          {filtered.length} {fr ? (filtered.length === 1 ? "cépage à découvrir" : "cépages à découvrir") : (filtered.length === 1 ? "grape to discover" : "grapes to discover")}
+        </p>
+        <div>
+          {regions.length > 0 && (
+            <select
+              aria-label={labels.allRegions}
+              value={region}
+              onChange={(event) => setRegion(event.target.value)}
+            >
+              <option value="">{labels.allRegions}</option>
+              {regions.map((name) => <option key={name}>{name}</option>)}
+            </select>
+          )}
+          <button type="button" aria-pressed={!ascending} onClick={() => setAscending(!ascending)}>
+            {fr ? "Trier : ordre alphabétique" : "Sort alphabetically"}
+            {ascending ? <ArrowDown size={14} aria-hidden="true" /> : <ArrowUp size={14} aria-hidden="true" />}
+          </button>
+        </div>
       </div>
 
-      {filtered.length === 0 ? (
-        <p className="py-10 text-center text-muted-foreground">...</p>
-      ) : (
-        <div className="flex flex-col gap-3">
-          {filtered.map((grape) => (
-            <div
-              key={grape.id}
-              className="flex items-stretch overflow-hidden rounded-xl border border-border bg-card transition-colors hover:border-wine/20"
-            >
-              <Link
-                href={`/cepages/${grape.slug}`}
-                className="min-w-0 flex-1 p-4 transition-colors"
-              >
-                <h2 className="font-heading text-xl">
-                  {getContent(grape, "name", locale)}
-                </h2>
-                <p className="mt-2 text-sm text-muted-foreground">
-                  {shortText(
-                    locale === "fr"
-                      ? grape.production_regions_fr
-                      : grape.production_regions_en,
-                  )}
-                </p>
+      {filtered.length ? (
+        <ul className="cepages-catalog-grid">
+          {filtered.map((grape, index) => (
+            <li className="cepages-grape-card" key={grape.id}>
+              <Link href={`/cepages/${encodeURIComponent(grape.slug)}`}>
+                <div className="cepages-card-meta">
+                  <span>{String(index + 1).padStart(2, "0")}</span>
+                  <span className="cepages-kicker">{colorLabel}</span>
+                </div>
+                <h2>{grape.name}</h2>
+                {grape.title && <p className="cepages-wine">{grape.title}</p>}
+                {grape.aromas && <p className="cepages-card-aromas">{grape.aromas}</p>}
+                <div className="cepages-card-link">
+                  {fr ? "Découvrir le cépage" : "Discover the grape"}
+                  <ArrowUpRight size={17} aria-hidden="true" />
+                </div>
               </Link>
-              <div className="flex shrink-0 items-center border-l border-border/50 px-2">
+              <div className="cepages-card-favorite">
                 <GrapeFavoriteButton
                   grapeId={grape.id}
                   grapeSlug={grape.slug}
-                  initialFavorited={favoritedSet.has(grape.id)}
+                  initialFavorited={favorited.has(grape.id)}
                   isLoggedIn={favoriteList.isLoggedIn}
                   labels={favoriteList.favoriteLabels}
                   size="sm"
                 />
               </div>
-            </div>
+            </li>
           ))}
-        </div>
+        </ul>
+      ) : (
+        <p className="py-10 text-center">{fr ? "Aucun cépage trouvé." : "No grapes found."}</p>
       )}
-    </div>
+
+      <div className="cepages-catalog-footnote">
+        <p>{fr ? "Chaque cépage possède un profil sensoriel accessible gratuitement." : "Each grape has a free sensory profile."}</p>
+        <GrapePremiumButton className="cepages-wine">
+          {fr ? "Approfondir avec Premium" : "Explore further with Premium"} <ArrowRight size={14} aria-hidden="true" />
+        </GrapePremiumButton>
+      </div>
+    </>
   );
 }

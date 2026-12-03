@@ -123,6 +123,19 @@ export type UserAopNote = {
   updated_at: string;
 };
 
+export type GrapeProfileCopy = {
+  subtitle?: string;
+  title?: string;
+  summary?: string;
+  aromas?: string;
+  originHeading?: string;
+  crossingsHeading?: string;
+  regionsHeading?: string;
+  vineyardHeading?: string;
+  tastingHeading?: string;
+  countries?: Record<string, { regions?: string; description?: string; takeaway?: string }>;
+};
+
 export type Grape = {
   id: string;
   slug: string;
@@ -148,6 +161,8 @@ export type Grape = {
   tasting_traits_en: string | null;
   emblematic_wines_fr: string | null;
   emblematic_wines_en: string | null;
+  profile_copy_fr?: GrapeProfileCopy | null;
+  profile_copy_en?: GrapeProfileCopy | null;
   /** Profil du cépage axes (0–8). Null when unset. */
   radar_acidity: number | null;
   radar_body: number | null;

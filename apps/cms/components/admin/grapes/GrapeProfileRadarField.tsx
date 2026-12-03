@@ -2,7 +2,6 @@
 
 import {
   GRAPE_RADAR_MAX,
-  GRAPE_RADAR_MIN,
   type GrapeRadarFields,
 } from "@/lib/grape-radar";
 
@@ -12,10 +11,10 @@ const inputClass =
 
 const AXES: Array<{ key: keyof GrapeRadarFields; label: string }> = [
   { key: "radar_acidity", label: "Acidité" },
-  { key: "radar_body", label: "Corps / Puissance" },
+  { key: "radar_body", label: "Puissance" },
   { key: "radar_aromatic_intensity", label: "Intensité aromatique" },
   { key: "radar_tannins", label: "Tanins" },
-  { key: "radar_alcohol_potential", label: "Potentiel alcoolique" },
+  { key: "radar_alcohol_potential", label: "Potentiel alcool" },
 ];
 
 type Props = {
@@ -24,13 +23,14 @@ type Props = {
   disabled?: boolean;
 };
 
-/** Five optional axes 0–8 for Profil du cépage (saved with the grape form). */
+const DISPLAY_MAX = 5;
+
+/** Present scores out of five while retaining the stored scale for existing fiches. */
 export function GrapeProfileRadarField({ value, onChange, disabled }: Props) {
   return (
     <div className="space-y-3">
       <p className="text-xs text-slate-500">
-        Valeurs de <strong>0 à 8</strong>. Laisser vide si non renseigné — la fiche publique
-        n&apos;affiche le radar que lorsqu&apos;au moins un axe est rempli.
+        Valeurs de <strong>0 à 5</strong>. Laissez un axe vide s’il n’est pas renseigné.
       </p>
       <div className="grid grid-cols-1 gap-x-3 gap-y-2.5 sm:grid-cols-2 lg:grid-cols-3">
         {AXES.map(({ key, label }) => (
@@ -38,29 +38,24 @@ export function GrapeProfileRadarField({ value, onChange, disabled }: Props) {
             <label className={labelClass} htmlFor={`grape-${key}`}>
               {label}
             </label>
-            <input
+            <select
               id={`grape-${key}`}
-              type="number"
-              min={GRAPE_RADAR_MIN}
-              max={GRAPE_RADAR_MAX}
-              step={1}
               disabled={disabled}
-              value={value[key] ?? ""}
+              value={value[key] === null ? "" : Math.round(value[key] * DISPLAY_MAX / GRAPE_RADAR_MAX)}
               onChange={(e) => {
                 const raw = e.target.value;
-                if (raw === "") {
-                  onChange({ ...value, [key]: null });
-                  return;
-                }
-                const n = Number(raw);
                 onChange({
                   ...value,
-                  [key]: Number.isFinite(n) ? Math.round(n) : null,
+                  [key]: raw === "" ? null : Math.round(Number(raw) * GRAPE_RADAR_MAX / DISPLAY_MAX),
                 });
               }}
               className={inputClass}
-              placeholder="—"
-            />
+            >
+              <option value="">—</option>
+              {Array.from({ length: DISPLAY_MAX + 1 }, (_, score) => (
+                <option key={score} value={score}>{score}</option>
+              ))}
+            </select>
           </div>
         ))}
       </div>

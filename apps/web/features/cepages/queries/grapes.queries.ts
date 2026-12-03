@@ -5,39 +5,64 @@ import { expandRelatedGrapeLinks } from "../lib/related-grape-links";
 const GRAPE_COLUMNS =
   "id, slug, name_fr, name_en, type, origin_country, origin_region_fr, origin_region_en, origin_latitude, origin_longitude, history_fr, history_en, crossings_fr, crossings_en, production_regions_fr, production_regions_en, production_countries, viticultural_traits_fr, viticultural_traits_en, tasting_traits_fr, tasting_traits_en, emblematic_wines_fr, emblematic_wines_en, radar_acidity, radar_body, radar_aromatic_intensity, radar_tannins, radar_alcohol_potential, is_premium, status, published_at, created_at, updated_at, deleted_at";
 
+type GrapeCatalogRow = Pick<Grape,
+  "id" | "slug" | "name_fr" | "name_en" | "production_regions_fr" |
+  "production_regions_en" | "is_premium" | "profile_copy_fr" | "profile_copy_en"
+>;
+
+export async function getGrapeExamples(locale: "fr" | "en") {
+  const supabase = await createClient();
+  const colors = ["red", "white"] as const;
+  const [red, white] = await Promise.all(colors.map(async (type) => {
+    const { data, error } = await supabase
+      .from("grapes")
+      .select("name_fr, name_en")
+      .eq("type", type)
+      .eq("status", "published")
+      .is("deleted_at", null)
+      .order("name_fr")
+      .limit(3);
+    if (error) throw new Error(`Failed to fetch grape examples: ${error.message}`);
+    return (data ?? []).map((grape) =>
+      locale === "en" ? grape.name_en || grape.name_fr : grape.name_fr,
+    );
+  }));
+  return { red, white };
+}
+
 export async function getGrapes(type?: "red" | "white") {
   const supabase = await createClient();
 
-  let query = supabase
-    .from("grapes")
-    .select(GRAPE_COLUMNS)
-    .is("deleted_at", null)
-    .order("name_fr", { ascending: true });
-
-  if (type) {
-    query = query.eq("type", type);
+  function list(columns: string) {
+    const query = supabase
+      .from("grapes")
+      .select(columns)
+      .is("deleted_at", null)
+      .order("name_fr", { ascending: true });
+    return (type ? query.eq("type", type) : query)
+      .overrideTypes<GrapeCatalogRow[], { merge: false }>();
   }
 
-  const { data, error } = await query;
-  if (error) throw new Error(`Failed to fetch grapes: ${error.message}`);
-  return (data ?? []) as Grape[];
+  const columns = "id, slug, name_fr, name_en, production_regions_fr, production_regions_en, is_premium";
+  let result = await list(`${columns}, profile_copy_fr, profile_copy_en`);
+  if (result.error?.code === "42703") result = await list(columns);
+  if (result.error) throw new Error(`Failed to fetch grapes: ${result.error.message}`);
+  return result.data ?? [];
 }
 
 export async function getGrapeBySlug(slug: string) {
   const supabase = await createClient();
-
-  const query = supabase
+  const lookup = (columns: string) => supabase
     .from("grapes")
-    .select(GRAPE_COLUMNS)
+    .select(columns)
     .eq("slug", slug)
-    .is("deleted_at", null);
+    .is("deleted_at", null)
+    .maybeSingle();
 
-  const { data, error } = await query.single();
-  if (error) {
-    if (error.code === "PGRST116") return null;
-    throw new Error(`Failed to fetch grape: ${error.message}`);
-  }
-  return data as Grape;
+  let result = await lookup(`${GRAPE_COLUMNS}, profile_copy_fr, profile_copy_en`);
+  if (result.error?.code === "42703") result = await lookup(GRAPE_COLUMNS);
+  if (result.error) throw new Error(`Failed to fetch grape: ${result.error.message}`);
+  return result.data as Grape | null;
 }
 
 /** Total grapes (same filters as list queries). */

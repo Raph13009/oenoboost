@@ -1,10 +1,12 @@
 "use server";
 
 import { getSupabaseAdmin } from "@/lib/supabase";
+import { getAdminUser } from "@/lib/auth";
 import {
   normalizeGrapeRadarFields,
   validateGrapeRadarFields,
 } from "@/lib/grape-radar";
+import { validateGrapeProfileCopy, type GrapeProfileCopy } from "@/lib/grape-profile-copy";
 import { normalizeRichTextForStorage } from "@/lib/richtext-html";
 import { revalidatePath } from "next/cache";
 
@@ -31,6 +33,8 @@ export type Grape = {
   tasting_traits_en: string | null;
   emblematic_wines_fr: string | null;
   emblematic_wines_en: string | null;
+  profile_copy_fr?: GrapeProfileCopy | null;
+  profile_copy_en?: GrapeProfileCopy | null;
   /** Profil du cépage axes (0–8). Null when unset. */
   radar_acidity: number | null;
   radar_body: number | null;
@@ -133,13 +137,16 @@ export async function getGrapes(): Promise<GrapeListItem[]> {
 
 export async function getGrape(id: string): Promise<Grape | null> {
   const supabase = getSupabaseAdmin();
-  const { data, error } = await supabase
+  const lookup = (columns: string) => supabase
     .from("grapes")
-    .select(GRAPE_DETAIL_COLUMNS)
+    .select(columns)
     .eq("id", id)
-    .single();
-  if (error || !data) return null;
-  const row = data as Record<string, unknown>;
+    .single()
+    .overrideTypes<Grape, { merge: false }>();
+  let result = await lookup(`${GRAPE_DETAIL_COLUMNS},profile_copy_fr,profile_copy_en`);
+  if (result.error?.code === "42703") result = await lookup(GRAPE_DETAIL_COLUMNS);
+  if (result.error || !result.data) return null;
+  const row = result.data;
   const radar = normalizeGrapeRadarFields({
     radar_acidity: (row.radar_acidity as number | null) ?? null,
     radar_body: (row.radar_body as number | null) ?? null,
@@ -150,7 +157,7 @@ export async function getGrape(id: string): Promise<Grape | null> {
       (row.radar_alcohol_potential as number | null) ?? null,
   });
   return {
-    ...(row as unknown as Grape),
+    ...row,
     ...radar,
     production_countries: parseProductionCountries(row.production_countries),
   };
@@ -161,6 +168,12 @@ type GrapeForm = Omit<Grape, "id" | "created_at" | "updated_at" | "deleted_at"> 
 function formToRow(
   form: GrapeForm,
 ): { error: string } | { row: Record<string, unknown> } {
+  const productionCountries = normalizeProductionCountries(form.production_countries ?? []);
+  const copyFr = validateGrapeProfileCopy(form.profile_copy_fr, productionCountries ?? []);
+  const copyEn = validateGrapeProfileCopy(form.profile_copy_en, productionCountries ?? []);
+  if ("error" in copyFr) return copyFr;
+  if ("error" in copyEn) return copyEn;
+
   const radar = {
     radar_acidity: form.radar_acidity ?? null,
     radar_body: form.radar_body ?? null,
@@ -196,7 +209,9 @@ function formToRow(
       emblematic_wines_fr: form.emblematic_wines_fr || null,
       emblematic_wines_en: form.emblematic_wines_en || null,
       ...normalizedRadar,
-      production_countries: normalizeProductionCountries(form.production_countries ?? []),
+      ...(copyFr.copy !== undefined && { profile_copy_fr: copyFr.copy }),
+      ...(copyEn.copy !== undefined && { profile_copy_en: copyEn.copy }),
+      production_countries: productionCountries,
       is_premium: !!form.is_premium,
       status: form.status || "draft",
       published_at: form.published_at || null,
@@ -205,6 +220,7 @@ function formToRow(
 }
 
 export async function createGrape(form: GrapeForm): Promise<{ error?: string }> {
+  if (!(await getAdminUser())) return { error: "Session administrateur requise." };
   const supabase = getSupabaseAdmin();
   const prepared = formToRow(form);
   if ("error" in prepared) return { error: prepared.error };
@@ -215,6 +231,7 @@ export async function createGrape(form: GrapeForm): Promise<{ error?: string }> 
 }
 
 export async function updateGrape(id: string, form: GrapeForm): Promise<{ error?: string }> {
+  if (!(await getAdminUser())) return { error: "Session administrateur requise." };
   const supabase = getSupabaseAdmin();
   const prepared = formToRow(form);
   if ("error" in prepared) return { error: prepared.error };

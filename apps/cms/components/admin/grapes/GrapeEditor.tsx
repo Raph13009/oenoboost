@@ -15,6 +15,12 @@ import { GrapeProfileRadarField } from "@/components/admin/grapes/GrapeProfileRa
 import { EmblematicAopSelector } from "@/components/admin/grapes/EmblematicAopSelector";
 import { CmsRichTextEditor } from "@/components/admin/shared/CmsRichTextEditor";
 import { validateGrapeRadarFields } from "@/lib/grape-radar";
+import {
+  COUNTRY_PROFILE_FIELDS,
+  GRAPE_PROFILE_FIELDS,
+  countryProfileFields,
+  grapeProfileFields,
+} from "@/lib/grape-profile-copy";
 import { normalizeRichTextForStorage } from "@/lib/richtext-html";
 
 const cardClass =
@@ -497,6 +503,70 @@ export function GrapeEditor({ grape, onClose, onDeleted }: Props) {
             onChange={(next) => update(next)}
             disabled={saving}
           />
+          <fieldset className="mt-4 border-t border-slate-200 pt-3">
+            <legend className={sectionTitleClass}>L’Essentiel</legend>
+            <div className="grid gap-3 sm:grid-cols-2">
+              {grapeProfileFields.flatMap((field) => (["fr", "en"] as const).map((locale) => {
+                const key = `profile_copy_${locale}` as const;
+                const { label, maxLength } = GRAPE_PROFILE_FIELDS[field];
+                return (
+                  <label key={`${field}-${locale}`}>
+                    <span className={labelClass}>{label} ({locale.toUpperCase()})</span>
+                    <textarea
+                      className="w-full rounded border border-slate-200 bg-white px-2 py-1 text-sm text-slate-900"
+                      value={form[key]?.[field] ?? ""}
+                      rows={field === "summary" ? 3 : 1}
+                      maxLength={maxLength}
+                      onChange={(event) => update({
+                        [key]: { ...form[key], [field]: event.target.value },
+                      })}
+                      disabled={saving}
+                    />
+                  </label>
+                );
+              }))}
+            </div>
+          </fieldset>
+          {!!form.production_countries?.length && (
+            <details className="mt-4 rounded border border-slate-200 p-3">
+              <summary className="cursor-pointer text-sm font-medium">Encadrés par pays</summary>
+              {form.production_countries.map((country) => (
+                <fieldset key={country} className="mt-4 border-t border-slate-200 pt-2">
+                  <legend className={sectionTitleClass}>{country}</legend>
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    {countryProfileFields.flatMap((field) => (["fr", "en"] as const).map((locale) => {
+                      const key = `profile_copy_${locale}` as const;
+                      const { label, maxLength } = COUNTRY_PROFILE_FIELDS[field];
+                      return (
+                        <label key={`${field}-${locale}`}>
+                          <span className={labelClass}>{label} ({locale.toUpperCase()})</span>
+                          <textarea
+                            className="w-full rounded border border-slate-200 bg-white px-2 py-1 text-sm text-slate-900"
+                            value={form[key]?.countries?.[country]?.[field] ?? ""}
+                            rows={field === "description" ? 3 : 1}
+                            maxLength={maxLength}
+                            onChange={(event) => update({
+                              [key]: {
+                                ...form[key],
+                                countries: {
+                                  ...form[key]?.countries,
+                                  [country]: {
+                                    ...form[key]?.countries?.[country],
+                                    [field]: event.target.value,
+                                  },
+                                },
+                              },
+                            })}
+                            disabled={saving}
+                          />
+                        </label>
+                      );
+                    }))}
+                  </div>
+                </fieldset>
+              ))}
+            </details>
+          )}
         </CollapsibleCard>
 
         <CollapsibleCard

@@ -5,6 +5,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import "mapbox-gl/dist/mapbox-gl.css";
 
 import type { Map as MapboxMap, MapMouseEvent } from "mapbox-gl";
+import { pointOnFeature } from "@turf/turf";
 
 import { cn } from "@/lib/utils";
 
@@ -22,11 +23,12 @@ const WORLD_GEOJSON_URL =
 const SOURCE_ID = "grape-globe-countries";
 const FILL_LAYER_ID = "grape-globe-fill";
 const LINE_LAYER_ID = "grape-globe-line";
+const MARKER_SOURCE_ID = "grape-globe-production";
 
-const COLOR_DEFAULT = "#EAEAEA";
-const COLOR_PRODUCTION = "#5E503F";
-const COLOR_PRODUCTION_HOVER = "#4A3A2E";
-const COLOR_DEFAULT_HOVER = "#D5D5D5";
+const COLOR_DEFAULT = "#8a9a7b";
+const COLOR_PRODUCTION = "#8a9a7b";
+const COLOR_PRODUCTION_HOVER = "#541526";
+const COLOR_DEFAULT_HOVER = "#788b68";
 
 const ROTATION_DEG_PER_FRAME = 0.003;
 
@@ -106,11 +108,6 @@ export function GrapeGlobeMap({
     () => (productionCountries ?? []).filter((c) => c.trim().length > 0),
     [productionCountries],
   );
-  const countriesKey = useMemo(
-    () => [...countries].sort().join("|"),
-    [countries],
-  );
-
   const hasData = countries.length > 0;
   const token = process.env.NEXT_PUBLIC_MAPBOX_TOKEN;
   const showEmpty = !hasData || !token || fetchError;
@@ -159,7 +156,15 @@ export function GrapeGlobeMap({
 
         const map = new mapboxgl.Map({
           container,
-          style: "mapbox://styles/mapbox/light-v11",
+          style: {
+            version: 8,
+            sources: {},
+            layers: [{
+              id: "water",
+              type: "background",
+              paint: { "background-color": "#e7ead6" },
+            }],
+          },
           center: INITIAL_CENTER_FRANCE,
           zoom: INITIAL_ZOOM,
           minZoom: 0.35,
@@ -204,10 +209,11 @@ export function GrapeGlobeMap({
 
         map.on("style.load", () => {
           map.setFog({
-            color: "rgb(245, 239, 234)",
-            "high-color": "rgb(220, 215, 205)",
-            "horizon-blend": 0.08,
-            "space-color": "rgb(235, 230, 222)",
+            color: "#e7ead6",
+            "high-color": "#e7ead6",
+            "horizon-blend": 0,
+            "space-color": "#eef0de",
+            "star-intensity": 0,
           });
         });
 
@@ -293,6 +299,15 @@ export function GrapeGlobeMap({
             data: geo,
             generateId: true,
           });
+          map.addSource(MARKER_SOURCE_ID, {
+            type: "geojson",
+            data: {
+              type: "FeatureCollection",
+              features: geo.features
+                .filter((feature) => feature.properties?.__prod === 1)
+                .map((feature) => pointOnFeature(feature)),
+            },
+          });
 
           map.addLayer({
             id: FILL_LAYER_ID,
@@ -340,9 +355,20 @@ export function GrapeGlobeMap({
             type: "line",
             source: SOURCE_ID,
             paint: {
-              "line-color": "rgba(0,0,0,0.06)",
-              "line-width": 0.35,
-              "line-opacity": 0.7,
+              "line-color": "#e7ead6",
+              "line-width": 0.65,
+              "line-opacity": 0.9,
+            },
+          });
+          map.addLayer({
+            id: "grape-globe-markers",
+            type: "circle",
+            source: MARKER_SOURCE_ID,
+            paint: {
+              "circle-radius": 4,
+              "circle-color": "#7c2536",
+              "circle-stroke-width": 1.5,
+              "circle-stroke-color": "#fffdec",
             },
           });
 
@@ -396,7 +422,7 @@ export function GrapeGlobeMap({
       setVisible(false);
       setTooltip(null);
     };
-  }, [showEmpty, countriesKey, token]);
+  }, [showEmpty, countries, token]);
 
   const isSidebar = layout === "sidebar";
 
@@ -434,7 +460,7 @@ export function GrapeGlobeMap({
       <div
         ref={containerRef}
         className={cn(
-          "relative w-full overflow-hidden rounded-[inherit] [&_.mapboxgl-canvas]:block! [&_.mapboxgl-canvas]:h-full! [&_.mapboxgl-canvas]:w-full! [&_.mapboxgl-map]:h-full! [&_.mapboxgl-map]:w-full!",
+          "mapboxgl-map relative w-full overflow-hidden rounded-[inherit] [&_.mapboxgl-canvas]:block! [&_.mapboxgl-canvas]:h-full! [&_.mapboxgl-canvas]:w-full!",
           mapBoxClass,
           visible ? "opacity-100" : "opacity-0",
           "transition-opacity duration-700 ease-out",

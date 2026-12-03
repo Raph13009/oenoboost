@@ -1,0 +1,953 @@
+@font-face {
+  font-family: Cepages Serif;
+  src: url("/fonts/aop-fiche/instrument-serif.woff2") format("woff2");
+  font-display: swap;
+}
+
+@font-face {
+  font-family: Cepages Sans;
+  src: url("/fonts/aop-fiche/space-grotesk.woff2") format("woff2");
+  font-weight: 400 700;
+  font-display: swap;
+}
+
+html:has(.cepages),
+body:has(.cepages) {
+  height: auto;
+  overflow-x: clip;
+}
+
+body:has(.cepages) > [data-app-header] {
+  display: none;
+}
+
+#app-main:has(.cepages) {
+  padding: 0;
+}
+
+.cepages {
+  --grape-paper: #fffdec;
+  --grape-card: #fffef6;
+  --grape-footer: #f3f3e1;
+  --grape-ink: #29251f;
+  --grape-muted: #746c62;
+  --grape-wine: #7c2536;
+  --grape-pink: #f4e9dc;
+  --grape-stroke: #d7dbc5;
+  --grape-sage: #8a9a7b;
+  --grape-green: #e9ecd7;
+  --grape-globe: #eef0de;
+  --grape-serif: Cepages Serif, Georgia, serif;
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+  background: var(--grape-paper);
+  color: var(--grape-ink);
+  font: 15px/1.35 Cepages Sans, sans-serif;
+}
+
+.cepages :where(h1, h2, h3) {
+  font-family: var(--grape-serif);
+  font-weight: 400;
+  line-height: 1.08;
+}
+
+.cepages :where(a, button, summary, select, input):focus-visible {
+  outline: 2px solid var(--grape-wine);
+  outline-offset: 3px;
+}
+
+.cepages-shell {
+  width: min(100% - 2 * clamp(20px, 4.45vw, 64px), 1312px);
+  margin-inline: auto;
+}
+
+.cepages-header {
+  min-height: 96px;
+  display: grid;
+  grid-template-columns: 1fr auto 1.4fr;
+  align-items: center;
+  gap: 20px;
+  font-size: 14px;
+}
+
+.cepages-brand {
+  width: fit-content;
+  color: var(--grape-wine);
+  font-family: var(--grape-serif);
+  font-size: 32px;
+  line-height: 1;
+}
+
+.cepages-nav,
+.cepages-account {
+  display: flex;
+  align-items: center;
+  gap: clamp(18px, 3.8vw, 55px);
+}
+
+.cepages-account {
+  justify-self: end;
+  padding-right: 40px;
+}
+
+.cepages-nav a {
+  position: relative;
+  padding-block: 10px;
+}
+
+.cepages-nav a[aria-current] {
+  color: var(--grape-wine);
+  font-weight: 500;
+}
+
+.cepages-nav a[aria-current]::after {
+  content: "";
+  position: absolute;
+  inset: auto -6px 0;
+  height: 2px;
+  background: var(--grape-wine);
+}
+
+.cepages-wine {
+  color: var(--grape-wine);
+}
+
+.cepages-main {
+  flex: 1;
+  padding-block: 34px 46px;
+}
+
+.cepages-footer {
+  background: var(--grape-footer);
+  font-size: 12px;
+}
+
+.cepages-footer > div,
+.cepages-footer nav {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
+
+.cepages-footer > div {
+  min-height: 80px;
+  justify-content: space-between;
+}
+
+.cepages-footer nav {
+  margin-right: 80px;
+}
+
+.cepages-footer nav a + a::before {
+  content: "·";
+  padding-right: 18px;
+}
+
+.cepages-footer .cepages-brand {
+  font-size: 24px;
+}
+
+.cepages-kicker {
+  color: var(--grape-wine);
+  text-transform: uppercase;
+  font: 500 11px/1.3 Cepages Sans, sans-serif;
+}
+
+.cepages-intro {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: center;
+  gap: 24px;
+  padding: 20px 0 46px;
+}
+
+.cepages-intro h1 {
+  margin-top: 21px;
+  font-size: clamp(47px, 4.35vw, 64px);
+  line-height: 1.16;
+}
+
+.cepages-intro > p,
+.cepages-catalog-heading p,
+.cepages-detail-heading > p {
+  color: var(--grape-muted);
+  font-size: 18px;
+}
+
+.cepages-intro > p {
+  max-width: 525px;
+}
+
+.cepages-color-grid,
+.cepages-traits {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px;
+}
+
+.cepages-color {
+  min-height: 360px;
+  display: flex;
+  flex-direction: column;
+  padding: 32px;
+  border-radius: 17px;
+  background: var(--grape-wine);
+  color: var(--grape-paper);
+}
+
+.cepages-color[data-color="white"] {
+  background: var(--grape-sage);
+  color: #233224;
+}
+
+.cepages-color > .cepages-kicker,
+.cepages-upsell .cepages-kicker {
+  color: inherit;
+}
+
+.cepages-color h2 {
+  margin-block: 32px 22px;
+  font-size: clamp(48px, 5vw, 68px);
+}
+
+.cepages-color > p:not(.cepages-kicker) {
+  max-width: 490px;
+  font-size: 17px;
+}
+
+.cepages-color-action {
+  margin-top: auto;
+  padding-top: 24px;
+}
+
+.cepages-color-action p {
+  font-size: 13px;
+  margin-bottom: 24px;
+}
+
+.cepages-color-action a,
+.cepages-upsell-button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 44px;
+  border-radius: 6px;
+  background: var(--grape-paper);
+  color: var(--grape-wine);
+  padding: 9px 20px;
+}
+
+.cepages-color[data-color="white"] a {
+  color: #35422e;
+}
+
+.cepages-entry-guide {
+  display: grid;
+  grid-template-columns: 2fr 1fr 1fr;
+  gap: 24px;
+  padding-block: 54px 16px;
+}
+
+.cepages-entry-guide h2 {
+  font-size: 27px;
+}
+
+.cepages-entry-guide div:first-child p,
+.cepages-entry-guide small {
+  color: var(--grape-muted);
+  font-size: 13px;
+}
+
+.cepages-entry-step {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-content: start;
+  column-gap: 22px;
+}
+
+.cepages-entry-step span {
+  grid-row: span 2;
+  font-size: 13px;
+  color: var(--grape-wine);
+}
+
+.cepages-entry-guide div:first-child p {
+  margin-top: 50px;
+}
+
+.cepages-entry-guide small {
+  display: block;
+  margin-top: 8px;
+}
+
+.cepages-crumb,
+.cepages-back,
+.cepages-catalog-meta,
+.cepages-catalog-footnote,
+.cepages-detail-footnote {
+  color: var(--grape-muted);
+  font-size: 13px;
+}
+
+.cepages-crumb,
+.cepages-back-link {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.cepages-back {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.cepages-catalog-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 22px;
+  margin-top: 27px;
+  margin-bottom: 42px;
+}
+
+.cepages-catalog-heading h1 {
+  font-size: clamp(45px, 4.2vw, 60px);
+  margin-bottom: 12px;
+}
+
+.cepages-catalog-heading .cepages-outline {
+  margin-top: 11px;
+}
+
+.cepages-outline,
+.cepages-search {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  border: 1px solid var(--grape-stroke);
+  border-radius: 10px;
+  min-height: 44px;
+  padding: 10px 20px;
+}
+
+.cepages-catalog-toolbar {
+  display: grid;
+  grid-template-columns: minmax(0, 3.4fr) minmax(0, 1fr) minmax(0, 1fr);
+  gap: 16px;
+  margin-bottom: 30px;
+}
+
+.cepages-catalog-toolbar > * {
+  min-height: 56px;
+}
+
+.cepages-catalog-toolbar .cepages-outline[aria-current] {
+  background: var(--grape-wine);
+  border-color: var(--grape-wine);
+  color: var(--grape-paper);
+}
+
+.cepages-search {
+  justify-content: flex-start;
+  color: var(--grape-muted);
+}
+
+.cepages-search input {
+  width: 100%;
+  min-width: 0;
+  color: var(--grape-ink);
+}
+
+.cepages-catalog-meta,
+.cepages-catalog-meta > div,
+.cepages-catalog-footnote,
+.cepages-detail-footnote {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.cepages-catalog-meta {
+  margin-bottom: 22px;
+}
+
+.cepages-catalog-meta button,
+.cepages-catalog-footnote button {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.cepages-catalog-meta select {
+  max-width: min(220px, 47vw);
+}
+
+.cepages-catalog-grid,
+.cepages-roots {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 24px 32px;
+}
+
+.cepages-grape-card,
+.cepages-roots > section,
+.cepages-traits > section,
+.cepages-radar {
+  background: var(--grape-card);
+  border: 1px solid var(--grape-stroke);
+  border-radius: 10px;
+}
+
+.cepages-grape-card {
+  position: relative;
+  min-width: 0;
+}
+
+.cepages-grape-card:hover,
+.cepages-grape-card:focus-within {
+  background: var(--grape-pink);
+  border-color: var(--grape-wine);
+}
+
+.cepages-grape-card > a {
+  display: flex;
+  flex-direction: column;
+  min-height: 183px;
+  height: 100%;
+  padding: 18px 22px 16px;
+}
+
+.cepages-card-meta,
+.cepages-card-link {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  font-size: 12px;
+}
+
+.cepages-card-meta {
+  padding-right: 28px;
+  color: var(--grape-muted);
+}
+
+.cepages-card-meta .cepages-kicker {
+  font-size: 10px;
+}
+
+.cepages-card-favorite {
+  position: absolute;
+  right: 12px;
+  top: 14px;
+}
+
+.cepages-grape-card h2 {
+  font-size: 29px;
+  margin-block: 15px 9px;
+}
+
+.cepages-grape-card p {
+  font-size: 13px;
+}
+
+.cepages-card-aromas {
+  margin-top: 8px;
+  color: var(--grape-muted);
+}
+
+.cepages-card-link {
+  padding-top: 14px;
+  margin-top: auto;
+}
+
+.cepages-card-link svg {
+  color: var(--grape-wine);
+}
+
+.cepages-catalog-footnote {
+  margin-top: 54px;
+}
+
+.cepages-detail {
+  margin-top: 35px;
+}
+
+.cepages-detail-meta,
+.cepages-detail-actions,
+.cepages-radar-heading,
+.cepages-deep-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+
+.cepages-detail-color,
+.cepages-radar-heading span {
+  padding: 7px 20px;
+  border-radius: 999px;
+  background: var(--grape-pink);
+}
+
+.cepages-detail-color[data-color="white"] {
+  background: var(--grape-green);
+  color: #44543b;
+}
+
+.cepages-detail-heading h1 {
+  font-size: clamp(50px, 5vw, 64px);
+  margin-block: 14px 12px;
+}
+
+.cepages-detail-heading > p {
+  min-height: 25px;
+}
+
+.cepages-sensory {
+  display: grid;
+  grid-template-columns: minmax(0, 1.78fr) minmax(0, 1fr);
+  gap: 24px;
+  margin-top: 36px;
+}
+
+.cepages-radar {
+  display: flex;
+  flex-direction: column;
+  min-height: 482px;
+  padding: 26px 26px 16px;
+}
+
+.cepages-radar-heading h2 {
+  font-size: 27px;
+}
+
+.cepages-radar-heading span {
+  background: #e5e9d1;
+  color: #44543b;
+  white-space: nowrap;
+}
+
+.cepages-radar-graphic {
+  flex: 1;
+  display: flex;
+  align-items: center;
+}
+
+.cepages-radar svg {
+  display: block;
+  width: min(100%, 620px);
+  height: auto;
+}
+
+.cepages-radar svg text {
+  fill: var(--grape-ink);
+  font-size: 13px;
+}
+
+.cepages-radar svg text:first-of-type,
+.cepages-radar svg tspan {
+  fill: var(--grape-wine);
+}
+
+.cepages-radar-grid {
+  fill: none;
+  stroke: var(--grape-stroke);
+  stroke-width: 1.15;
+}
+
+.cepages-radar-shape {
+  fill: color-mix(in srgb, var(--grape-wine), transparent 82%);
+  stroke: var(--grape-wine);
+  stroke-linejoin: round;
+  stroke-width: 2.5;
+}
+
+.cepages-radar-dot {
+  fill: var(--grape-wine);
+}
+
+.cepages-radar-note {
+  color: var(--grape-muted);
+  font-size: 12px;
+}
+
+.cepages-essentials {
+  border-radius: 12px;
+  background: var(--grape-green);
+  padding: 32px;
+  color: #43513a;
+}
+
+.cepages-essentials .cepages-kicker,
+.cepages-geography .cepages-kicker {
+  color: #495c42;
+}
+
+.cepages-essentials h2 {
+  font-size: clamp(33px, 3.2vw, 42px);
+  color: var(--grape-ink);
+  margin-block: 28px 20px;
+}
+
+.cepages-essentials-copy {
+  font-size: 18px;
+  max-width: 340px;
+  white-space: pre-line;
+}
+
+.cepages-radar-guide {
+  margin-top: 55px;
+}
+
+.cepages-radar-guide > p {
+  margin-top: 14px;
+  max-width: 295px;
+}
+
+.cepages-radar-guide > p + p {
+  margin-top: 32px;
+}
+
+.cepages-upsell {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  gap: 34px;
+  margin-top: 44px;
+  padding: 36px;
+  border-radius: 12px;
+  background: var(--grape-wine);
+  color: var(--grape-paper);
+}
+
+.cepages-upsell h2 {
+  margin-block: 22px;
+  font-size: clamp(33px, 3.3vw, 42px);
+  line-height: 1.18;
+}
+
+.cepages-upsell-button {
+  margin-top: 40px;
+  min-height: 48px;
+  justify-content: flex-start;
+  min-width: min(292px, 100%);
+  border-radius: 12px;
+}
+
+.cepages-upsell small {
+  display: block;
+  margin-top: 26px;
+  font-size: 12px;
+}
+
+.cepages-upsell ul {
+  display: grid;
+  align-content: space-evenly;
+  gap: 24px;
+}
+
+.cepages-upsell li {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  column-gap: 27px;
+}
+
+.cepages-upsell li span {
+  grid-row: span 2;
+  font-size: 12px;
+}
+
+.cepages-upsell li h3 {
+  font-size: 22px;
+  margin-bottom: 9px;
+}
+
+.cepages-upsell li p {
+  font-size: 14px;
+}
+
+.cepages-sign-in {
+  margin-top: 25px;
+  font-size: 13px;
+  color: var(--grape-wine);
+}
+
+.cepages-deep {
+  margin-top: 48px;
+  display: grid;
+  gap: 36px;
+}
+
+.cepages-deep h2 {
+  font-size: clamp(34px, 3vw, 44px);
+  margin-block: 12px 23px;
+}
+
+.cepages-roots > section,
+.cepages-traits > section {
+  padding: 24px;
+}
+
+.cepages-roots h3,
+.cepages-traits h3 {
+  font-size: 27px;
+  margin-block: 17px 14px;
+}
+
+.cepages-roots > section,
+.cepages-traits > section {
+  min-height: 185px;
+}
+
+.cepages-geography {
+  display: grid;
+  grid-template-columns: minmax(0, 0.8fr) minmax(0, 1fr);
+  gap: 38px;
+  border-radius: 12px;
+  padding: 36px;
+  background: var(--grape-globe);
+  color: #43513a;
+}
+
+.cepages-geography h2,
+.cepages-geography h3,
+.cepages-country-list summary {
+  color: var(--grape-ink);
+}
+
+.cepages-globe h2 {
+  margin-bottom: 14px;
+}
+
+.cepages-globe > div:first-of-type {
+  margin-block: 20px 12px;
+  border: 0;
+  box-shadow: none;
+  background: transparent;
+}
+
+.cepages-globe-legend {
+  font-size: 13px;
+  color: var(--grape-wine);
+}
+
+.cepages-globe-legend::before {
+  content: "";
+  display: inline-block;
+  vertical-align: middle;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  margin-right: 7px;
+  background: var(--grape-wine);
+}
+
+.cepages-emblematic {
+  margin-top: 27px;
+}
+
+.cepages-terroir-guide {
+  margin-top: 50px;
+}
+
+.cepages-terroir-guide p {
+  margin-top: 9px;
+  max-width: 290px;
+}
+
+.cepages-terroir-guide h3,
+.cepages-emblematic h3,
+.cepages-country-list summary {
+  font: 23px/1.2 var(--grape-serif);
+}
+
+.cepages-emblematic li {
+  margin-top: 8px;
+}
+
+.cepages-emblematic a {
+  text-decoration: underline;
+}
+
+.cepages-country-list {
+  display: grid;
+  align-content: start;
+  gap: 9px;
+}
+
+.cepages-country-list details {
+  border-radius: 8px;
+  border: 1px solid var(--grape-stroke);
+  background: var(--grape-paper);
+  padding: 15px 21px;
+}
+
+.cepages-country-list details[open] {
+  border-color: var(--grape-sage);
+  background: var(--grape-card);
+}
+
+.cepages-country-list summary {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.65fr) auto;
+  align-items: center;
+  gap: 8px;
+  list-style: none;
+  cursor: pointer;
+}
+
+.cepages-country-list summary::-webkit-details-marker {
+  display: none;
+}
+
+.cepages-country-list summary span {
+  color: #43513a;
+  font: 12px/1.3 Cepages Sans, sans-serif;
+}
+
+.cepages-country-list summary::after {
+  content: "+";
+  color: var(--grape-wine);
+  grid-column: 3;
+}
+
+.cepages-country-list details[open] summary::after {
+  content: "−";
+  grid-row: 1;
+}
+
+.cepages-country-list details[open] summary span {
+  grid-column: 1 / 3;
+  grid-row: 2;
+  text-transform: uppercase;
+}
+
+.cepages-country-list p .cepages-kicker {
+  color: var(--grape-wine);
+  margin-right: 12px;
+}
+
+.cepages-country-list details > :not(summary) {
+  margin-top: 12px;
+  font-size: 14px;
+}
+
+.cepages-traits > section:last-child {
+  background: var(--grape-pink);
+  border-color: transparent;
+}
+
+.cepages-detail-footnote {
+  margin-top: 42px;
+}
+
+.cepages-detail-footnote a {
+  color: var(--grape-wine);
+}
+
+@media (max-width: 850px) {
+  .cepages-header {
+    grid-template-columns: 1fr auto;
+    padding-block: 16px;
+    row-gap: 12px;
+  }
+
+  .cepages-nav {
+    grid-row: 2;
+    grid-column: 1 / -1;
+    flex-wrap: wrap;
+  }
+
+  .cepages-account {
+    padding-right: 0;
+  }
+
+  .cepages-footer nav {
+    margin-right: 0;
+  }
+
+  .cepages-entry-guide,
+  .cepages-catalog-grid,
+  .cepages-roots {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .cepages-entry-guide > div:first-child {
+    grid-column: 1 / -1;
+  }
+
+  .cepages-entry-guide div:first-child p {
+    margin-top: 12px;
+  }
+
+  .cepages-sensory {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .cepages-radar {
+    min-height: min(482px, 64vw);
+  }
+}
+
+@media (max-width: 570px) {
+  .cepages-brand { font-size: 27px; }
+  .cepages-header,
+  .cepages-account { gap: 12px; }
+
+  .cepages-account { font-size: 12px; }
+
+  .cepages-intro,
+  .cepages-color-grid,
+  .cepages-catalog-grid,
+  .cepages-roots,
+  .cepages-geography,
+  .cepages-traits,
+  .cepages-upsell {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .cepages-main { padding-top: 24px; }
+  .cepages-intro { padding-bottom: 26px; }
+  .cepages-color { min-height: 300px; }
+  .cepages-entry-guide { padding-top: 31px; }
+
+  .cepages-catalog-heading {
+    flex-direction: column;
+    margin-bottom: 25px;
+  }
+
+  .cepages-catalog-toolbar {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .cepages-search { grid-column: 1 / -1; }
+
+  .cepages-radar,
+  .cepages-essentials,
+  .cepages-geography,
+  .cepages-upsell {
+    padding: 18px;
+  }
+
+  .cepages-radar-graphic { display: block; }
+  .cepages-radar svg text { display: none; }
+  .cepages-radar-legend {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 7px 12px;
+    margin-bottom: 12px;
+    color: var(--grape-ink);
+    font-size: 12px;
+  }
+  .cepages-radar-guide { margin-top: 30px; }
+  .cepages-detail-heading h1 { font-size: 53px; }
+  .cepages-upsell ul { border-top: 1px solid #ffffff50; padding-top: 22px; }
+  .cepages-footer > div { align-items: flex-start; flex-direction: column; padding-block: 17px; }
+  .cepages-footer nav { flex-wrap: wrap; }
+}

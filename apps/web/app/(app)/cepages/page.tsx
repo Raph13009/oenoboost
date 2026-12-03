@@ -1,6 +1,8 @@
+import Link from "next/link";
+import { ArrowUpRight } from "lucide-react";
 import { getServerLocale } from "@/lib/i18n/server";
 import { getDictionary } from "@/lib/i18n/get-dictionary";
-import { getGrapes, getGrapesCount } from "@/features/cepages/queries/grapes.queries";
+import { getGrapeExamples, getGrapes } from "@/features/cepages/queries/grapes.queries";
 import { GrapeTypeEntry } from "@/features/cepages/components/grape-type-entry";
 import { GrapesList } from "@/features/cepages/components/grapes-list";
 import { getCurrentUser } from "@/lib/auth/session";
@@ -19,37 +21,37 @@ export default async function CepagesPage({ searchParams }: Props) {
       ? (qp.type as "red" | "white")
       : undefined;
 
+  const fr = locale === "fr";
+
   if (!type) {
-    const grapesTotal = await getGrapesCount();
-
+    const examples = await getGrapeExamples(locale);
     return (
-      <div className="flex flex-col gap-8">
-        <header className="flex flex-col gap-3">
-          <h1 className="font-heading text-3xl font-semibold md:text-4xl">
-            {dict.cepages.title}
-          </h1>
-          <p className="max-w-2xl text-[15px] leading-relaxed text-neutral-600 md:text-base">
-            {dict.cepages.intro}
-          </p>
+      <>
+        <header className="cepages-intro">
+          <div>
+            <p className="cepages-kicker">{fr ? "L’encyclopédie des cépages" : "The grape encyclopedia"}</p>
+            <h1>{fr ? <>À chaque couleur,<br />un nouvel univers.</> : <>Each colour,<br />a world of its own.</>}</h1>
+          </div>
+          <p>{fr ? "Des grands classiques aux découvertes inattendues, apprenez à reconnaître ce qui rend chaque cépage unique." : "From classic grapes to unexpected finds, discover what makes each variety unique."}</p>
         </header>
-
-        <GrapeTypeEntry
-          whiteLabel={dict.cepages.cardWhite}
-          whiteSubtitle={dict.cepages.whiteGrapesSubtitle}
-          redLabel={dict.cepages.cardRed}
-          redSubtitle={dict.cepages.redGrapesSubtitle}
-        />
-
-        <footer className="flex flex-col items-center text-center">
-          <p className="text-sm text-neutral-600">
-            +{" "}
-            <span className="font-semibold tabular-nums text-foreground">
-              {grapesTotal}
-            </span>{" "}
-            {dict.cepages.grapesTotalSuffix}
-          </p>
-        </footer>
-      </div>
+        <GrapeTypeEntry locale={locale} examples={examples} />
+        <section className="cepages-entry-guide">
+          <div>
+            <h2>{fr ? "Comprendre un cépage, simplement." : "Get to know a grape."}</h2>
+            <p>{fr ? "Envie d’aller plus loin ? Origines, terroirs et culture vous attendent avec Premium." : "Explore origins, terroirs and growing practices with Premium."}</p>
+          </div>
+          <div className="cepages-entry-step">
+            <span aria-hidden="true">01</span>
+            <p>{fr ? "Choisissez une couleur" : "Choose a colour"}</p>
+            <small>{fr ? "Votre porte d’entrée dans le vignoble." : "Your starting point in the vineyard."}</small>
+          </div>
+          <div className="cepages-entry-step">
+            <span aria-hidden="true">02</span>
+            <p>{fr ? "Explorez son profil" : "Explore its profile"}</p>
+            <small>{fr ? "Un radar gratuit, pour aller à l’essentiel." : "A free chart for the essentials."}</small>
+          </div>
+        </section>
+      </>
     );
   }
 
@@ -61,12 +63,35 @@ export default async function CepagesPage({ searchParams }: Props) {
     : { grapeIds: new Set<string>(), aopIds: new Set<string>() };
 
   return (
-    <div className="flex flex-col gap-6">
-      <h1 className="font-heading text-3xl font-semibold md:text-4xl">
-        {type === "red" ? dict.cepages.redGrapes : dict.cepages.whiteGrapes}
-      </h1>
+    <div className="cepages-catalog">
+      <p className="cepages-crumb">
+        <Link href="/cepages">{fr ? "Cépages" : "Grapes"}</Link>
+        <span aria-hidden="true">/</span>
+        {type === "red" ? dict.cepages.red : dict.cepages.white}
+      </p>
+      <header className="cepages-catalog-heading">
+        <div>
+          <h1>{type === "red" ? (fr ? "Les cépages rouges" : dict.cepages.redGrapes) : (fr ? "Les cépages blancs" : dict.cepages.whiteGrapes)}</h1>
+          <p>{fr ? "Des personnalités singulières, une infinité de nuances." : "Distinct personalities and an abundance of nuance."}</p>
+        </div>
+        <Link href="/cepages" className="cepages-outline">
+          {fr ? "Changer de couleur" : "Change colour"}
+          <ArrowUpRight size={14} aria-hidden="true" />
+        </Link>
+      </header>
       <GrapesList
-        grapes={grapes}
+        grapes={grapes.map((grape) => ({
+          id: grape.id,
+          slug: grape.slug,
+          name_fr: grape.name_fr,
+          name_en: grape.name_en,
+          title: (locale === "en" ? grape.profile_copy_en?.title : null) ?? grape.profile_copy_fr?.title,
+          aromas: (locale === "en" ? grape.profile_copy_en?.aromas : null) ?? grape.profile_copy_fr?.aromas,
+          regions: grape.is_premium && user?.plan !== "premium"
+            ? null
+            : locale === "fr" ? grape.production_regions_fr : grape.production_regions_en,
+        }))}
+        type={type}
         locale={locale}
         labels={{
           searchPlaceholder: dict.cepages.searchPlaceholder,
