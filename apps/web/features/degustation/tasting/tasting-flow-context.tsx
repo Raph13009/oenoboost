@@ -35,6 +35,7 @@ function loadDraft(): TastingDraft {
     return {
       ...base,
       ...parsed,
+      submissionId: parsed.submissionId || base.submissionId,
       wine_origin: parsed.wine_origin ?? "",
       wine_type: parsed.wine_type ?? null,
       eye_reflets: parsed.eye_reflets ?? null,
@@ -107,4 +108,18 @@ export function useTastingFlow() {
     throw new Error("useTastingFlow must be used within TastingFlowProvider");
   }
   return ctx;
+}
+
+export function ClearCompletedTastingDraft({ sheetId }: { sheetId: string }) {
+  useEffect(() => {
+    try {
+      const raw = sessionStorage.getItem(STORAGE_KEY);
+      const submissionId = raw ? (JSON.parse(raw) as Partial<TastingDraft>).submissionId : null;
+      if (submissionId === sheetId) sessionStorage.removeItem(STORAGE_KEY);
+    } catch {
+      // Storage is optional and cannot prevent viewing a completed tasting.
+    }
+  }, [sheetId]);
+
+  return null;
 }

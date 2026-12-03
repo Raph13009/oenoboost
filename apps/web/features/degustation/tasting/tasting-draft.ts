@@ -6,6 +6,7 @@ export type TastingDraft = Omit<
   TastingSheetInsert,
   "wine_name" | "vintage" | "wine_type"
 > & {
+  submissionId: string;
   wine_name: string;
   vintage: string;
   wine_type: WineTypeId | null;
@@ -15,6 +16,7 @@ export type TastingDraft = Omit<
 
 export function createEmptyTastingDraft(): TastingDraft {
   return {
+    submissionId: crypto.randomUUID(),
     wine_name: "",
     vintage: "",
     wine_origin: "",

@@ -25,6 +25,7 @@ export default async function TastingMouthStartPage({ searchParams }: PageProps)
   return (
     <MouthTastingClient
       labels={dict.tastingFlow}
+      quotaCopy={d.quota}
       locale={locale === "en" ? "en" : "fr"}
       isLoggedIn={user != null}
       autoSaveAfterAuth={sp.save === "1" && user != null}

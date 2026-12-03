@@ -199,6 +199,14 @@ const fr = {
     showMore: "Voir plus",
   },
   degustation: {
+    quota: {
+      title: "Votre dégustation gratuite est terminée",
+      description: "Passez à Premium pour enregistrer de nouvelles dégustations. Vos fiches restent disponibles dans votre historique.",
+      premium: "Découvrir Premium",
+      history: "Voir mon historique",
+      accessError: "Le parcours de dégustation est temporairement indisponible.",
+      saveError: "Impossible d’enregistrer la dégustation. Réessayez.",
+    },
     title: "Dégustation",
     subtitle:
       "Apprenez à analyser un vin comme un professionnel en 3 étapes",

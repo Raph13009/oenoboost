@@ -8,7 +8,8 @@ import {
   FavoritesAuthModal,
   type FavoritesAuthModalCopy,
 } from "@/components/shared/favorites-auth-modal";
-import { saveTastingSheetAction } from "@/features/degustation/actions/tasting-sheet-actions";
+import { completeTastingAction } from "@/features/degustation/actions/tasting-sheet-actions";
+import { TastingQuotaNotice } from "@/features/degustation/components/tasting-quota-notice";
 import { AromaFamilyPicker } from "@/features/degustation/components/tasting/aroma-family-picker";
 import { EpureOptionBtn } from "@/features/degustation/components/tasting/epure-option-btn";
 import { EpureTastingShell } from "@/features/degustation/components/tasting/epure-tasting-shell";
@@ -31,6 +32,7 @@ const SAVE_AFTER_AUTH_PATH = "/degustation/bouche/start?save=1";
 
 type Props = {
   labels: Dictionary["tastingFlow"];
+  quotaCopy: Dictionary["degustation"]["quota"];
   locale?: "fr" | "en";
   isLoggedIn?: boolean;
   autoSaveAfterAuth?: boolean;
@@ -86,16 +88,18 @@ function attackLabelOf(
 
 export function MouthTastingClient({
   labels,
+  quotaCopy,
   locale = "fr",
   isLoggedIn = false,
   autoSaveAfterAuth = false,
   authCopy,
 }: Props) {
   const router = useRouter();
-  const { draft, hydrated, patch, reset } = useTastingFlow();
+  const { draft, hydrated, patch } = useTastingFlow();
   const [pending, setPending] = useState(false);
+  const [quotaUsed, setQuotaUsed] = useState(false);
+  const saving = useRef(false);
   const [err, setErr] = useState<string | null>(null);
-  const [saved, setSaved] = useState(false);
   const [authOpen, setAuthOpen] = useState(false);
   const autoSaveTried = useRef(false);
 
@@ -109,11 +113,11 @@ export function MouthTastingClient({
   );
 
   useEffect(() => {
-    if (!hydrated || saved) return;
+    if (!hydrated) return;
     if (!draft.wine_name.trim() || !isWineTypeId(draft.wine_type)) {
       router.replace("/degustation/vin/start");
     }
-  }, [hydrated, saved, draft.wine_name, draft.wine_type, router]);
+  }, [hydrated, draft.wine_name, draft.wine_type, router]);
 
   const wineType = draft.wine_type as WineTypeId | null;
   const flavours = useMemo(
@@ -199,26 +203,25 @@ export function MouthTastingClient({
       return;
     }
 
+    if (saving.current) return;
+    saving.current = true;
     setPending(true);
-    const payload = draftToInsert(draft);
-    const res = await saveTastingSheetAction(payload);
-    setPending(false);
-    if (!res.ok) {
-      if (res.error === "AUTH_REQUIRED") {
-        setAuthOpen(true);
-        return;
-      }
-      setErr(res.message ?? "Error");
-      return;
+    try {
+      const res = await completeTastingAction(draft.submissionId, draftToInsert(draft));
+      if (res?.error === "AUTH_REQUIRED") setAuthOpen(true);
+      else if (res?.error === "PREMIUM_REQUIRED") setQuotaUsed(true);
+      else if (res) setErr(quotaCopy.saveError);
+    } catch {
+      setErr(quotaCopy.saveError);
+    } finally {
+      saving.current = false;
+      setPending(false);
     }
-    // Clear draft only after a successful save — keeps guest tasting intact through auth.
-    reset();
-    setSaved(true);
-  }, [draft, isLoggedIn, reset]);
+  }, [draft, isLoggedIn, quotaCopy.saveError]);
 
   useEffect(() => {
     if (!autoSaveAfterAuth || !hydrated || !isLoggedIn) return;
-    if (autoSaveTried.current || saved || pending) return;
+    if (autoSaveTried.current || pending) return;
     if (!draft.wine_name.trim() || !isWineTypeId(draft.wine_type)) return;
     autoSaveTried.current = true;
     const t = window.setTimeout(() => {
@@ -229,57 +232,13 @@ export function MouthTastingClient({
     autoSaveAfterAuth,
     hydrated,
     isLoggedIn,
-    saved,
     pending,
     draft.wine_name,
     draft.wine_type,
     onSave,
   ]);
 
-  if (saved) {
-    return (
-      <div className="epure-page vs-bleed -mx-6 -mt-5 flex min-h-[calc(100dvh-3.5rem)] items-center justify-center bg-[#f8f5ef] px-6 lg:-mx-8">
-        <div
-          className="w-full max-w-md rounded-[12px] border border-[#e7e0d7] bg-white px-8 py-10 text-center"
-          role="status"
-          aria-live="polite"
-        >
-          <p className="text-[11px] font-semibold uppercase tracking-[1.6px] text-[#8a4354]">
-            OenoBoost
-          </p>
-          <p
-            className="mx-auto mt-5 grid size-14 place-items-center rounded-full bg-[#752e42] text-[22px] font-semibold text-white"
-            aria-hidden
-          >
-            ✓
-          </p>
-          <p className="mt-6 font-[family-name:var(--font-cormorant)] text-[clamp(1.8rem,4vw,2.4rem)] leading-none text-[#3b2c2b]">
-            {labels.successTitle}
-          </p>
-          <p className="mt-4 text-[15px] leading-relaxed text-[#80716b]">
-            {labels.successBody}
-          </p>
-          <div className="mt-8 flex flex-col gap-3">
-            <Link
-              href="/"
-              className="inline-flex h-11 w-full items-center justify-between rounded-[6px] bg-[#752e42] px-[22px] text-[13px] font-medium text-white"
-            >
-              <span>{labels.backHome}</span>
-              <span aria-hidden className="text-[20px] font-normal">
-                →
-              </span>
-            </Link>
-            <Link
-              href="/degustation/history"
-              className="inline-flex h-11 w-full items-center justify-center rounded-[6px] border border-[#ddd6cc] bg-[#f8f5ef] px-[18px] text-[13px] text-[#65594f]"
-            >
-              {labels.backDegustation}
-            </Link>
-          </div>
-        </div>
-      </div>
-    );
-  }
+  if (quotaUsed) return <TastingQuotaNotice copy={quotaCopy} />;
 
   if (!hydrated || !draft.wine_name.trim() || !wineType) {
     return (
@@ -467,11 +426,11 @@ export function MouthTastingClient({
             </Link>
             <button
               type="button"
-              disabled={pending || saved}
+              disabled={pending}
               onClick={() => void onSave()}
               className={cn(
                 "inline-flex h-11 w-full items-center justify-between rounded-[6px] bg-[#752e42] px-[22px] text-[13px] font-medium text-white sm:w-[264px]",
-                (pending || saved) && "opacity-70",
+                pending && "opacity-70",
               )}
             >
               <span>
