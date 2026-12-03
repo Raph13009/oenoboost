@@ -79,7 +79,7 @@ function formToRow(form: QuizQuestionForm): Record<string, unknown> {
     explanation_en: form.explanation_en || null,
     related_module: form.related_module || null,
     scheduled_date: form.scheduled_date || null,
-    is_premium: !!form.is_premium,
+    is_premium: (form.type || "daily") !== "beginner" && (form.is_premium ?? true),
     status: form.status || "draft",
   };
 }

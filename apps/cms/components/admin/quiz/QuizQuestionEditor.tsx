@@ -188,7 +188,7 @@ const emptyForm = (): QuizQuestion => ({
   explanation_en: null,
   related_module: null,
   scheduled_date: null,
-  is_premium: false,
+  is_premium: true,
   status: "draft",
   created_at: "",
   updated_at: "",
@@ -225,7 +225,12 @@ export function QuizQuestionEditor({ question, onClose, onDeleted }: Props) {
   }, []);
 
   const update = useCallback((updates: Partial<QuizQuestion>) => {
-    setForm((prev) => ({ ...prev, ...updates }));
+    setForm((previous) => {
+      const next = { ...previous, ...updates };
+      if (next.type === "beginner") next.is_premium = false;
+      else if (updates.type && previous.type === "beginner") next.is_premium = true;
+      return next;
+    });
   }, []);
 
   const handleSave = async () => {
@@ -243,7 +248,7 @@ export function QuizQuestionEditor({ question, onClose, onDeleted }: Props) {
         explanation_en: form.explanation_en || null,
         related_module: form.related_module || null,
         scheduled_date: form.scheduled_date || null,
-        is_premium: !!form.is_premium,
+        is_premium: form.type !== "beginner" && form.is_premium,
         status: form.status || "draft",
       };
 
@@ -509,11 +514,12 @@ export function QuizQuestionEditor({ question, onClose, onDeleted }: Props) {
             <label className="flex items-center gap-2 text-sm text-slate-800">
               <input
                 type="checkbox"
-                checked={!!form.is_premium}
+                checked={form.type !== "beginner" && form.is_premium}
+                disabled={form.type === "beginner"}
                 onChange={(e) => update({ is_premium: e.target.checked })}
                 className="h-4 w-4 rounded border-slate-300"
               />
-              <span>is_premium</span>
+              <span>Accès Premium</span>
             </label>
             <div>
               <label className={labelClass}>Statut</label>

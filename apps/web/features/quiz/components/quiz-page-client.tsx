@@ -66,7 +66,6 @@ type QuizPageCopy = {
 type Props = {
   catalog: QuizCatalogSummary[];
   copy: QuizPageCopy;
-  userPlan: "free" | "premium";
   initialQuizType?: QuizType;
 };
 
@@ -117,7 +116,7 @@ function formatLastPlayed(lastCompletedAt: string | null, copy: QuizPageCopy): s
   }
 }
 
-export function QuizPageClient({ catalog, copy, userPlan, initialQuizType }: Props) {
+export function QuizPageClient({ catalog, copy, initialQuizType }: Props) {
   const [quiz, setQuiz] = useState<ActiveQuizState | null>(null);
   const [result, setResult] = useState<{
     quizType: QuizType;
@@ -298,7 +297,7 @@ export function QuizPageClient({ catalog, copy, userPlan, initialQuizType }: Pro
                 const hasHistory = Boolean(meta?.lastCompletedAt && meta?.lastQuizId);
                 const canStart = Boolean(meta?.available && (meta?.remainingCount ?? 0) > 0);
                 const disabled = !canStart || isStarting;
-                const isPlanLocked = userPlan === "free" && quizType !== "beginner";
+                const isPlanLocked = Boolean(meta?.lockedByPlan);
                 const stateLabel = isPlanLocked
                   ? copy.statePremium
                   : hasHistory

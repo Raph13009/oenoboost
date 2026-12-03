@@ -36,7 +36,6 @@ export default async function QuizPage({
   return (
     <QuizPageClient
       catalog={catalog}
-      userPlan={userPlan}
       initialQuizType={initialQuizType}
       copy={{
         title: dict.quiz.title,

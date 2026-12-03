@@ -38,20 +38,20 @@ type GetDailyQuestionParams = {
 export async function getDailyQuestionForUser({
   userId,
   locale,
-  // Currently unused: daily question must be available to everyone.
-  isPremium: _isPremium,
+  isPremium,
 }: GetDailyQuestionParams): Promise<DailyQuestion> {
   const admin = createAdminClient();
 
   const todayStr = new Date().toISOString().slice(0, 10);
   const todayMs = parseDateToMs(todayStr) ?? 0;
 
-  const { data: candidates, error: candidatesError } = await admin
+  let query = admin
     .from("quiz_questions")
     .select("id, question_fr, question_en, scheduled_date")
     .eq("type", "daily")
-    // Avoid relying on DB ordering/null ordering: we sort locally.
-    .limit(50);
+    .eq("status", "published");
+  if (!isPremium) query = query.eq("is_premium", false);
+  const { data: candidates, error: candidatesError } = await query.limit(50);
 
   if (candidatesError) {
     throw new Error(

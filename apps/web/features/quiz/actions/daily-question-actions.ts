@@ -2,6 +2,8 @@
 
 import { createClient as createSupabaseClient } from "@supabase/supabase-js";
 
+import { canAccessQuizContent } from "../access";
+import { getCurrentUser } from "@/lib/auth/session";
 import { createClient } from "@/lib/supabase/server";
 import { getServerLocale } from "@/lib/i18n/server";
 import type { Locale } from "@/lib/i18n/config";
@@ -82,7 +84,7 @@ export async function answerDailyQuestionAction(
   const { data: question, error: questionError } = await admin
     .from("quiz_questions")
     .select(
-      "id, type, status, correct_option, explanation_fr, explanation_en",
+      "id, type, status, is_premium, correct_option, explanation_fr, explanation_en",
     )
     .eq("id", input.questionId)
     .maybeSingle();
@@ -91,7 +93,8 @@ export async function answerDailyQuestionAction(
     return { ok: false, message: "Daily question not found." };
   }
 
-  if (question.type !== "daily" || question.status !== "published") {
+  const isPremium = question.is_premium !== false && (await getCurrentUser())?.plan === "premium";
+  if (question.type !== "daily" || question.status !== "published" || !canAccessQuizContent(question, isPremium)) {
     return { ok: false, message: "Daily question unavailable." };
   }
 
