@@ -89,17 +89,21 @@ export async function getClimateBySlug(
 }
 
 export async function getClimateMapGeojson(): Promise<ClimateMapFeatureCollection> {
+  const empty: ClimateMapFeatureCollection = {
+    type: "FeatureCollection",
+    features: [],
+  };
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("get_climate_map_geojson");
 
+  // Soft-fail: map geometry must not take down /climat (seen in prod after #51 revoke).
   if (error) {
-    throw new Error(`Failed to fetch climate map: ${error.message}`);
+    console.error(`Failed to fetch climate map: ${error.message}`);
+    return empty;
   }
 
   const fc = data as ClimateMapFeatureCollection | null;
-  if (!fc || fc.type !== "FeatureCollection") {
-    return { type: "FeatureCollection", features: [] };
-  }
+  if (!fc || fc.type !== "FeatureCollection") return empty;
   return fc;
 }
 

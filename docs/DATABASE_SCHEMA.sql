@@ -326,6 +326,7 @@ CREATE INDEX climate_grape_link_grape_idx
 
 -- RPC: FeatureCollection of wine_regions colored by primary climate (+ secondary slugs).
 -- Signature: get_climate_map_geojson() → jsonb
+-- SECURITY DEFINER (pinned search_path): required after #51 revoked SELECT on climate_types.
 -- Uses existing outlines from draft and published regions. Deleted or archived regions
 -- and unpublished or deleted climates are excluded.
 
