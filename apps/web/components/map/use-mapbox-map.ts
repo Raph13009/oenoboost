@@ -111,6 +111,15 @@ export function useMapboxMap(
         } catch {
           /* ignore */
         }
+        // Second resize after layout — absolute map containers can still be 0×0
+        // on the first load tick (climate catalogue blank-canvas bug).
+        requestAnimationFrame(() => {
+          try {
+            instance.resize();
+          } catch {
+            /* ignore */
+          }
+        });
         setReady(true);
       });
 
