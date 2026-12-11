@@ -64,7 +64,9 @@ export default async function HomePage() {
           slug.includes(needle.replace(/\s+/g, "-")),
       );
     });
-    return match ? `/vignoble/${match.slug}` : fallback;
+    return match
+      ? `/vignoble?region=${encodeURIComponent(match.slug)}`
+      : fallback;
   };
 
   const showcaseRegions = [

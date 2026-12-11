@@ -45,7 +45,6 @@ export default async function QuizPage({
         resultButton: dict.quiz.resultButton,
         restart: dict.quiz.restart,
         back: dict.quiz.back,
-        historyButton: dict.quiz.historyButton,
         stateUnavailable: dict.quiz.stateUnavailable,
         statePremium: dict.quiz.statePremium,
         progress: dict.quiz.progress,

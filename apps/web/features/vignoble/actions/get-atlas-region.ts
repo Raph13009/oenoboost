@@ -33,7 +33,7 @@ export async function getAtlasRegion(id: string) {
   if (error) throw new Error(`Failed to load atlas region: ${error.message}`);
   if (!region) return null;
 
-  const [result, copy, milestones] = await Promise.all([
+  const [result, copy, milestones, subregionsResult] = await Promise.all([
     supabase
       .from("aop_subregion_link")
       .select(
@@ -49,6 +49,13 @@ export async function getAtlasRegion(id: string) {
       ? getAtlasCopy(region.slug)
       : ({} as AtlasCopy),
     region.status === "published" ? getRegionHistoryMilestones(id) : [],
+    supabase
+      .from("subregions")
+      .select("id, slug, name_fr, name_en, map_order")
+      .eq("region_id", id)
+      .is("deleted_at", null)
+      .order("map_order", { ascending: true, nullsFirst: false })
+      .order("name_fr"),
   ]);
   if (result.error)
     throw new Error(
@@ -83,5 +90,13 @@ export async function getAtlasRegion(id: string) {
     milestones,
     colors: colors.size,
     appellations: [...appellations.values()],
+    subregions: subregionsResult.error
+      ? []
+      : (subregionsResult.data ?? []).map((item) => ({
+          id: item.id,
+          slug: item.slug,
+          name_fr: item.name_fr,
+          name_en: item.name_en,
+        })),
   };
 }

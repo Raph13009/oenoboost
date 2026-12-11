@@ -26,7 +26,6 @@ import { MapActionBar } from "./panels/map-action-bar";
 import { MapLoadingOverlay } from "./panels/map-loading-overlay";
 import { AtlasIntro, AtlasRegionPanel } from "./panels/atlas-side-panel";
 import { SubregionDetailPanel } from "./panels/subregion-detail-panel";
-import { SubregionLegend } from "./panels/subregion-legend";
 import { AopGrandCruLegend } from "./panels/aop-grand-cru-legend";
 import type {
   VignobleMapLocale,
@@ -607,6 +606,16 @@ export function VignobleMap({
                   if (bounds) camera.fitToBounds(bounds);
                 } else void enterSubregions(selectedRegion);
               }}
+              onSelectSubregion={(slug) => {
+                const item = subregions.legendItems.find(
+                  (entry) => entry.slug === slug,
+                );
+                if (subregionsMode && item) {
+                  pickSubregion(item.id);
+                  return;
+                }
+                void enterSubregions(selectedRegion, slug);
+              }}
             />
             {showAopList && aop.aopItems.length > 0 && (
               <div className="atlas-map-side-tools">
@@ -622,16 +631,6 @@ export function VignobleMap({
                 />
               </div>
             )}
-            {subregionsMode &&
-              layerMode === "subregions" &&
-              subregions.legendItems.length > 0 && (
-                <div className="atlas-map-side-tools">
-                  <SubregionLegend
-                    items={subregions.legendItems}
-                    onPick={pickSubregion}
-                  />
-                </div>
-              )}
           </>
         ) : (
           <AtlasIntro

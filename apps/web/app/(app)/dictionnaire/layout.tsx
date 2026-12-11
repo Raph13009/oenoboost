@@ -1,3 +1,9 @@
-import { EducationalProtectedLayout } from "@/components/shared/educational-protected-layout";
+import { EncyclopediaShell } from "@/components/shared/encyclopedia-shell";
 
-export default EducationalProtectedLayout;
+export default function DictionnaireLayout({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
+  return <EncyclopediaShell section="dictionnaire">{children}</EncyclopediaShell>;
+}

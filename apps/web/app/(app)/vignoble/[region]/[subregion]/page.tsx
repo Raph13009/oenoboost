@@ -133,6 +133,7 @@ export default async function RegionSubregionOrAopPage({
                 initialFavorited={favIds.aopIds.has(String(aop.id))}
                 isLoggedIn={!!user}
                 favoriteLabels={aopFavoriteLabels}
+                comingSoonLabel={dict.vignoble.aopComingSoon}
               />
             ))}
           </div>

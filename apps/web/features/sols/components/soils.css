@@ -3,14 +3,6 @@
   --grape-green: #e7ecd5;
 }
 
-.soils .cepages-header {
-  grid-template-columns: 1fr auto 1.4fr;
-}
-
-.soils .cepages-nav {
-  gap: clamp(18px, 3.2vw, 46px);
-}
-
 .soil-library {
   min-height: 920px;
 }
@@ -270,10 +262,6 @@
 }
 
 @media (max-width: 850px) {
-  .soils .cepages-header {
-    grid-template-columns: 1fr auto;
-  }
-
   .soil-library {
     min-height: auto;
   }

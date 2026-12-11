@@ -239,14 +239,13 @@ function GrapeDeepDive({ grape, locale, labels, emblematicAops }: Pick<GrapeDeta
               ...(!fr && grape.profile_copy_en?.countries?.[country]),
             };
             const regions = note.regions || (country === originCountry ? originRegion : "");
-            const description = note.description || (country === originCountry ? history : "");
             return (
               <details key={country} open={index === 0}>
                 <summary>
                   {locateCountry(country)}
                   {regions && <span>{regions}</span>}
                 </summary>
-                {note.description ? <p>{note.description}</p> : description ? <RichText value={description} /> : <p>{fr ? "Pays de production" : "Producing country"}</p>}
+                <p className="whitespace-pre-line">{note.description || empty}</p>
                 {note.takeaway && <p><span className="cepages-kicker">{fr ? "À retenir" : "Takeaway"}</span> {note.takeaway}</p>}
               </details>
             );

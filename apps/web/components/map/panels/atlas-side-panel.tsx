@@ -4,6 +4,7 @@ import Link from "next/link";
 import { ArrowRight, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { RichText } from "@/components/shared/rich-text";
+import { SubregionLegend } from "./subregion-legend";
 import { getContent } from "@/lib/i18n/get-content";
 import { getAtlasRegion } from "@/features/vignoble/actions/get-atlas-region";
 import type { AtlasCopy } from "@/features/vignoble/queries/atlas-copy.queries";
@@ -68,6 +69,27 @@ export function AtlasIntro({
               ? "Sélectionnez une région sur la carte pour découvrir son histoire et ses appellations."
               : "Select a region on the map to discover its history and appellations.")}
         </p>
+        <label className="atlas-region-select">
+          <span>{fr ? "Régions viticoles" : "Wine regions"}</span>
+          <select
+            value=""
+            onChange={({ target }) => {
+              const region = regions.find(
+                (item) => item.region_id === target.value,
+              );
+              if (region) onSelect(region);
+            }}
+          >
+            <option value="" disabled>
+              {fr ? "Choisir une région" : "Select a region"}
+            </option>
+            {regions.map((region) => (
+              <option key={region.region_id} value={region.region_id}>
+                {region.name}
+              </option>
+            ))}
+          </select>
+        </label>
         {featured && (
           <>
             <p className="atlas-kicker">
@@ -90,27 +112,6 @@ export function AtlasIntro({
             </button>
           </>
         )}
-        <label className="atlas-region-select">
-          <span>{fr ? "Régions viticoles" : "Wine regions"}</span>
-          <select
-            value=""
-            onChange={({ target }) => {
-              const region = regions.find(
-                (item) => item.region_id === target.value,
-              );
-              if (region) onSelect(region);
-            }}
-          >
-            <option value="" disabled>
-              {fr ? "Choisir une région" : "Select a region"}
-            </option>
-            {regions.map((region) => (
-              <option key={region.region_id} value={region.region_id}>
-                {region.name}
-              </option>
-            ))}
-          </select>
-        </label>
       </div>
     </div>
   );
@@ -122,6 +123,7 @@ type RegionProps = {
   initialTab?: "overview" | "appellations";
   onClose: () => void;
   onZoom: () => void;
+  onSelectSubregion: (slug: string) => void;
 };
 
 export function AtlasRegionPanel({
@@ -130,6 +132,7 @@ export function AtlasRegionPanel({
   initialTab = "overview",
   onClose,
   onZoom,
+  onSelectSubregion,
 }: RegionProps) {
   const fr = locale === "fr";
   const [tab, setTab] = useState<"overview" | "history" | "appellations">(
@@ -163,6 +166,16 @@ export function AtlasRegionPanel({
     published[0];
   const number = new Intl.NumberFormat(locale);
   const unavailable = fr ? "À découvrir prochainement" : "Coming soon";
+  const subregionItems = (data?.subregions ?? [])
+    .map((item) => ({
+      id: item.slug,
+      name: (fr ? item.name_fr : item.name_en) || item.name_fr,
+    }))
+    .filter(
+      (item) =>
+        (data?.subregions.length ?? 0) > 1 ||
+        item.name.trim().toLowerCase() !== region.name.trim().toLowerCase(),
+    );
   const tabs = [
     ["overview", fr ? "Aperçu" : "Overview"],
     ["history", fr ? "Histoire" : "History"],
@@ -252,6 +265,22 @@ export function AtlasRegionPanel({
               </div>
             )}
           </dl>
+          {subregionItems.length > 0 && (
+            <div className="atlas-discover">
+              <p className="atlas-kicker">
+                {fr ? "À découvrir" : "To discover"}
+              </p>
+              <SubregionLegend
+                kicker={
+                  fr
+                    ? "Sous-régions - repères géographiques"
+                    : "Subregions - geographic markers"
+                }
+                items={subregionItems}
+                onPick={onSelectSubregion}
+              />
+            </div>
+          )}
           {focus?.href && (
             <>
               <p className="atlas-kicker">

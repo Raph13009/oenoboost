@@ -1,20 +1,31 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { History, Star } from "lucide-react";
 
-import { ProfileBillingCta } from "@/components/shared/profile-billing-cta";
-import { ProfileSettingsPanel } from "@/components/shared/profile-settings-panel";
 import { getAccountDeleteEmail } from "@/content/legal";
-import { getLevelProgress } from "@/features/gamification/levels";
+import { ProfileManageRow, ProfileMenuButton } from "@/features/profile/components/profile-space-client";
+import { getQuizCatalogSummariesForUser } from "@/features/quiz/queries/quiz.queries";
 import { requireUser } from "@/lib/auth/session";
-import { getServerLocale } from "@/lib/i18n/server";
 import { getDictionary } from "@/lib/i18n/get-dictionary";
+import { getServerLocale } from "@/lib/i18n/server";
 import { safeReturnPath } from "@/lib/utils/safe-return-path";
+import type { QuizType } from "@/types/database";
 
-function getInitials(firstName: string | null, lastName: string | null) {
-  const first = firstName?.trim()?.[0] ?? "";
-  const last = lastName?.trim()?.[0] ?? "";
-  return (first + last).toUpperCase() || "U";
+import "@/features/profile/components/profile-space.css";
+
+const QUIZ_LEVELS = ["beginner", "intermediate", "expert"] as const;
+
+function highestQuizLevel(
+  summaries: Array<{ type: QuizType; completedCount: number }>,
+): QuizType {
+  if (summaries.some((item) => item.type === "expert" && item.completedCount > 0)) {
+    return "expert";
+  }
+  if (
+    summaries.some((item) => item.type === "intermediate" && item.completedCount > 0)
+  ) {
+    return "intermediate";
+  }
+  return "beginner";
 }
 
 type Props = {
@@ -46,172 +57,171 @@ export default async function ProfilePage({ searchParams }: Props) {
     redirect(returnTo);
   }
 
-  const initials = getInitials(user.first_name, user.last_name);
+  const isPremium = user.plan === "premium";
   const fullName = [user.first_name, user.last_name].filter(Boolean).join(" ");
-  const progression = getLevelProgress(user.xp);
+  let quizLevel: QuizType = "beginner";
+  try {
+    const summaries = await getQuizCatalogSummariesForUser(
+      user.id,
+      isPremium ? "premium" : "free",
+    );
+    quizLevel = highestQuizLevel(summaries);
+  } catch {
+    quizLevel = "beginner";
+  }
 
-  const deleteContactEmail = getAccountDeleteEmail();
+  const quizLabels: Record<QuizType, string> = {
+    beginner: dict.profile.quizBeginner,
+    intermediate: dict.profile.quizIntermediate,
+    expert: dict.profile.quizExpert,
+  };
+
+  const banners = [
+    checkoutSuccess
+      ? { tone: "status" as const, text: dict.profile.checkoutSuccessBanner }
+      : null,
+    subscriptionCanceled
+      ? { tone: "status" as const, text: dict.profile.subscriptionCanceledBanner }
+      : null,
+    subscriptionCancelError
+      ? { tone: "alert" as const, text: dict.profile.subscriptionCancelErrorBanner }
+      : null,
+    billingNeedPremium
+      ? { tone: "status" as const, text: dict.profile.billingNeedPremiumBanner }
+      : null,
+    billingPortalError
+      ? { tone: "alert" as const, text: dict.profile.billingPortalErrorBanner }
+      : null,
+  ].filter((banner) => banner !== null);
 
   return (
-    <div className="flex flex-col gap-6">
-      {checkoutSuccess ? (
-        <div
-          className="rounded-xl border border-wine/30 bg-wine/5 px-4 py-3 text-sm text-foreground"
-          role="status"
-        >
-          {dict.profile.checkoutSuccessBanner}
-        </div>
-      ) : null}
-      {subscriptionCanceled ? (
-        <div
-          className="rounded-xl border border-border bg-card px-4 py-3 text-sm text-foreground"
-          role="status"
-        >
-          {dict.profile.subscriptionCanceledBanner}
-        </div>
-      ) : null}
-      {subscriptionCancelError ? (
-        <div
-          className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800"
-          role="alert"
-        >
-          {dict.profile.subscriptionCancelErrorBanner}
-        </div>
-      ) : null}
-      {billingNeedPremium ? (
-        <div
-          className="rounded-xl border border-border bg-card px-4 py-3 text-sm text-foreground"
-          role="status"
-        >
-          {dict.profile.billingNeedPremiumBanner}
-        </div>
-      ) : null}
-      {billingPortalError ? (
-        <div
-          className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800"
-          role="alert"
-        >
-          {dict.profile.billingPortalErrorBanner}
-        </div>
-      ) : null}
-      <div>
-        <h1 className="font-heading text-3xl font-semibold md:text-4xl">
-          {dict.nav.profil}
-        </h1>
-        <p className="mt-2 text-muted-foreground">
-          {dict.profile.plan}: {user.plan}
-        </p>
-      </div>
-
-      <div className="rounded-xl border border-border bg-card p-6">
-        <div className="flex flex-col gap-5 md:flex-row md:items-center">
-          <div className="flex h-16 w-16 items-center justify-center overflow-hidden rounded-full bg-wine text-white">
-            {user.avatar_url ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img
-                alt="Avatar"
-                src={user.avatar_url}
-                className="h-full w-full object-cover"
-              />
-            ) : (
-              <span className="font-heading text-xl font-semibold">
-                {initials}
-              </span>
-            )}
-          </div>
-
-          <div className="flex-1">
-            <div className="font-heading text-2xl font-semibold">
-              {fullName || user.email}
-            </div>
-            <div className="mt-1 text-sm text-muted-foreground">
-              {user.email}
-            </div>
-
-            <div className="mt-4 flex flex-wrap gap-x-6 gap-y-2 text-sm">
-              <div>
-                <span className="font-medium text-foreground">
-                  {dict.profile.plan}
-                </span>
-                <div className="text-muted-foreground">{user.plan}</div>
-              </div>
-              <div>
-                <span className="font-medium text-foreground">
-                  {dict.profile.level}
-                </span>
-                <div className="text-muted-foreground">
-                  {dict.profile.levelLabel.replace("{level}", String(progression.level))}
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <div className="mt-8 border-t border-border/50 pt-6">
-          <div className="space-y-1">
-            <p className="text-sm font-medium text-muted-foreground">
-              {dict.profile.progression}
-            </p>
-            <div className="font-heading text-3xl font-semibold text-wine">
-              {dict.profile.levelLabel.replace("{level}", String(progression.level))}
-            </div>
-            <p className="text-sm text-muted-foreground">
-              {progression.isMaxLevel
-                ? dict.profile.maxLevelXp.replace(
-                    "{xp}",
-                    String(progression.currentXp),
-                  )
-                : dict.profile.currentXp
-                    .replace("{xp}", String(progression.currentXp))
-                    .replace("{next}", String(progression.nextLevelMinXp))}
-            </p>
-          </div>
-
-          <div className="mt-4">
-            <div className="h-2 overflow-hidden rounded-full bg-muted">
-              <div
-                className="h-full rounded-full bg-wine transition-[width] duration-500 ease-out"
-                style={{ width: `${progression.progressPct}%` }}
-              />
-            </div>
-            <div className="mt-2 flex items-center justify-between text-[11px] uppercase tracking-[0.18em] text-muted-foreground">
-              <span>{progression.currentLevelMinXp} XP</span>
-              <span>
-                {progression.isMaxLevel
-                  ? dict.profile.max
-                  : `${progression.nextLevelMinXp} XP`}
-              </span>
-            </div>
-          </div>
-        </div>
-
-        <div className="mt-6 flex flex-col gap-3">
-          <Link
-            href="/profil/favoris"
-            className="inline-flex h-10 w-full shrink-0 items-center justify-center gap-2 rounded-lg border border-border bg-background px-2.5 text-sm font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 hover:bg-muted hover:text-foreground"
-          >
-            <Star
-              className="h-4 w-4 shrink-0 fill-wine stroke-wine"
-              strokeWidth={1.6}
-            />
-            {dict.nav.myFavorites}
+    <div className="espace">
+      <div className="espace-frame">
+        <header className="espace-top">
+          <Link href="/" className="espace-brand">
+            {dict.profile.accountMark}
           </Link>
+          <div className="espace-top-side">
+            <ProfileMenuButton user={user} label={dict.profile.menuLabel} />
+            <p className="espace-space-label">{dict.profile.spaceLabel}</p>
+          </div>
+        </header>
+        <div className="espace-rule" />
 
-          <Link
-            href="/degustation/history"
-            className="inline-flex h-10 w-full shrink-0 items-center justify-center gap-2 rounded-lg border border-border bg-background px-2.5 text-sm font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 hover:bg-muted hover:text-foreground"
-          >
-            <History className="h-4 w-4 shrink-0 text-wine" strokeWidth={1.6} />
-            {dict.tastingHistory.title}
-          </Link>
+        {banners.length > 0 ? (
+          <div className="espace-banners">
+            {banners.map((banner) => (
+              <p
+                key={banner.text}
+                className="espace-banner"
+                data-tone={banner.tone}
+                role={banner.tone === "alert" ? "alert" : "status"}
+              >
+                {banner.text}
+              </p>
+            ))}
+          </div>
+        ) : null}
 
-          <ProfileBillingCta isPremium={user.plan === "premium"} />
+        <section className="espace-intro-block">
+          <p className="espace-kicker">{dict.profile.spaceKicker}</p>
+          <div className="espace-hero-row">
+            <h1 className="espace-title">{dict.profile.spaceTitle}</h1>
+            <p className="espace-intro">{dict.profile.spaceIntro}</p>
+          </div>
+        </section>
 
-          <ProfileSettingsPanel
-            deleteContactEmail={deleteContactEmail}
-            isPremium={user.plan === "premium"}
+        <section className="espace-account" aria-labelledby="espace-account-title">
+          <div className="espace-section-head">
+            <h2 id="espace-account-title" className="espace-kicker">
+              {dict.profile.accountSection}
+            </h2>
+            {fullName ? <p className="espace-section-note">{fullName}</p> : null}
+          </div>
+          <div className="espace-cards">
+            <article className="espace-card espace-card-wine">
+              <div className="espace-card-label-row">
+                <p className="espace-kicker">{dict.profile.subscriptionLabel}</p>
+                <span className="espace-badge">{dict.profile.planBadge}</span>
+              </div>
+              <div className="espace-value-block">
+                <p className="espace-plan-value">
+                  {isPremium ? dict.profile.planPremium : dict.profile.planFree}
+                </p>
+                <p className="espace-card-note">{dict.profile.planCaption}</p>
+              </div>
+            </article>
+
+            <article className="espace-card espace-card-email">
+              <p className="espace-kicker">{dict.profile.emailLabel}</p>
+              <div className="espace-value-block">
+                <p className="espace-email-value">{user.email}</p>
+                <p className="espace-card-note">{dict.profile.emailCaption}</p>
+              </div>
+            </article>
+
+            <article className="espace-card espace-card-quiz">
+              <p className="espace-kicker">{dict.profile.quizLabel}</p>
+              <div className="espace-value-block">
+                <p className="espace-plan-value">{quizLabels[quizLevel]}</p>
+                <ul className="espace-levels">
+                  {QUIZ_LEVELS.map((level) => (
+                    <li
+                      key={level}
+                      aria-current={level === quizLevel ? "true" : undefined}
+                    >
+                      {quizLabels[level]}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            </article>
+          </div>
+        </section>
+
+        <section className="espace-collection" aria-labelledby="espace-collection-title">
+          <h2 id="espace-collection-title" className="espace-kicker">
+            {dict.profile.collectionSection}
+          </h2>
+          <div className="espace-links">
+            <Link href="/degustation/history" className="espace-link">
+              <div className="espace-link-top">
+                <span className="espace-index">01</span>
+                <span className="espace-arrow" aria-hidden>
+                  ↗
+                </span>
+              </div>
+              <div className="espace-link-copy">
+                <h2>{dict.profile.tastingsTitle}</h2>
+                <p>{dict.profile.tastingsBody}</p>
+              </div>
+            </Link>
+            <Link href="/profil/favoris" className="espace-link">
+              <div className="espace-link-top">
+                <span className="espace-index">02</span>
+                <span className="espace-arrow" aria-hidden>
+                  ↗
+                </span>
+              </div>
+              <div className="espace-link-copy">
+                <h2>{dict.profile.favoritesTitle}</h2>
+                <p>{dict.profile.favoritesBody}</p>
+              </div>
+            </Link>
+          </div>
+        </section>
+
+        <section className="espace-manage">
+          <div className="espace-rule" />
+          <ProfileManageRow
+            isPremium={isPremium}
+            deleteContactEmail={getAccountDeleteEmail()}
             copy={{
-              settings: dict.profile.settings,
+              billingSection: dict.profile.billingSection,
+              billingCaption: dict.profile.billingCaption,
+              manageSubscription: dict.profile.manageSubscription,
+              cancelCta: dict.profile.cancelCta,
+              upgradeToPremium: dict.profile.upgradeToPremium,
               logout: dict.profile.logout,
               cancelSubscription: dict.profile.cancelSubscription,
               cancelSubscriptionConfirm: dict.profile.cancelSubscriptionConfirm,
@@ -224,7 +234,7 @@ export default async function ProfilePage({ searchParams }: Props) {
               deleteDialogAck: dict.profile.deleteAccountAck,
             }}
           />
-        </div>
+        </section>
       </div>
     </div>
   );

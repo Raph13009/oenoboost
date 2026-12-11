@@ -24,7 +24,6 @@ type QuizPageCopy = {
   resultButton: string;
   restart: string;
   back: string;
-  historyButton: string;
   stateUnavailable: string;
   statePremium: string;
   loading: string;
@@ -243,7 +242,6 @@ export function QuizPageClient({ catalog, copy, initialQuizType, locale }: Props
           <summary>{visual.help}</summary>
           <div>
             <p>{visual.singleAnswer}. {visual.intro.split("\n").at(-1)}</p>
-            <Link href="/quiz/history">{copy.historyButton}</Link>
             <Link href="/">{locale === "fr" ? "Accueil" : "Home"}</Link>
           </div>
         </details>
@@ -268,7 +266,6 @@ export function QuizPageClient({ catalog, copy, initialQuizType, locale }: Props
               const card = visual.levels[type];
               const meta = catalogByType.get(type);
               const canStart = Boolean(meta?.available && meta.remainingCount > 0);
-              const played = Boolean(meta?.lastCompletedAt);
               const state = meta?.lockedByPlan ? copy.statePremium : copy.stateUnavailable;
               return (
                 <article key={type} className="qp-level-card" data-level={type}>
@@ -279,22 +276,16 @@ export function QuizPageClient({ catalog, copy, initialQuizType, locale }: Props
                   <p className="qp-kicker">{card.purpose}</p>
                   <h2>{card.title}</h2>
                   <p className="qp-card-description">{card.description}</p>
-                  {played && !canStart && !meta?.lockedByPlan ? (
-                    <Link href="/quiz/history" className="qp-cta">
-                      {copy.historyButton} <ArrowUpRight size={18} aria-hidden="true" />
-                    </Link>
-                  ) : (
-                    <button
-                      type="button"
-                      className="qp-cta"
-                      disabled={!canStart || isStarting}
-                      aria-label={`${canStart ? visual.choose : state} — ${card.title}`}
-                      onClick={() => startQuiz(type)}
-                    >
-                      {canStart ? (isStarting ? copy.loading : visual.choose) : state}
-                      <ArrowUpRight size={18} aria-hidden="true" />
-                    </button>
-                  )}
+                  <button
+                    type="button"
+                    className="qp-cta"
+                    disabled={!canStart || isStarting}
+                    aria-label={`${canStart ? visual.choose : state} — ${card.title}`}
+                    onClick={() => startQuiz(type)}
+                  >
+                    {canStart ? (isStarting ? copy.loading : visual.choose) : state}
+                    <ArrowUpRight size={18} aria-hidden="true" />
+                  </button>
                   <p className="qp-card-note">{card.note}</p>
                 </article>
               );
