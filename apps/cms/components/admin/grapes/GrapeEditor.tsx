@@ -528,8 +528,13 @@ export function GrapeEditor({ grape, onClose, onDeleted }: Props) {
             </div>
           </fieldset>
           {!!form.production_countries?.length && (
-            <details className="mt-4 rounded border border-slate-200 p-3">
-              <summary className="cursor-pointer text-sm font-medium">Encadrés par pays</summary>
+            <details className="mt-4 rounded border border-slate-200 p-3" open>
+              <summary className="cursor-pointer text-sm font-medium">
+                Texte de chaque pays — Expression mondiale
+              </summary>
+              <p className="mt-2 text-xs leading-relaxed text-slate-500">
+                Affiché dans l’accordéon du pays sur la fiche publique. Indépendant de l’histoire du cépage et du bloc Régions de production.
+              </p>
               {form.production_countries.map((country) => (
                 <fieldset key={country} className="mt-4 border-t border-slate-200 pt-2">
                   <legend className={sectionTitleClass}>{country}</legend>

@@ -22,14 +22,6 @@ export type QuizCatalogSummary = {
   lastQuizId: string | null;
 };
 
-export type RecentQuizHistoryItem = {
-  sessionId: string;
-  quizId: string;
-  quizType: QuizType;
-  title: string;
-  completedAt: string;
-};
-
 export type QuizUiQuestion = {
   id: string;
   prompt: string;
@@ -122,21 +114,6 @@ export async function getQuizCatalogSummariesForUser(
       lastQuizId: lastQuizIdByType.get(type) ?? null,
     };
   });
-}
-
-export async function getPublishedQuizById(quizId: string): Promise<Quiz | null> {
-  const supabase = await createClient();
-  const { data, error } = await supabase
-    .from("quizzes")
-    .select(QUIZ_SELECT)
-    .eq("id", quizId)
-    .maybeSingle();
-
-  if (error) {
-    throw new Error(`quizzes get: ${error.message}`);
-  }
-
-  return (data as Quiz | null) ?? null;
 }
 
 export async function getRandomPublishedQuizByType(
@@ -249,55 +226,6 @@ export async function getOrderedQuizQuestions(
       };
     })
     .filter((question): question is QuizUiQuestion => question != null);
-}
-
-export async function getRecentQuizHistoryForUser(
-  userId: string,
-  locale: Locale,
-  limit = 5,
-): Promise<RecentQuizHistoryItem[]> {
-  const supabase = await createClient();
-  const { data: sessions, error: sessionsError } = await supabase
-    .from("quiz_sessions")
-    .select("id, quiz_id, quiz_type, completed_at")
-    .eq("user_id", userId)
-    .not("completed_at", "is", null)
-    .order("completed_at", { ascending: false })
-    .limit(limit);
-
-  if (sessionsError) {
-    throw new Error(`quiz_sessions history: ${sessionsError.message}`);
-  }
-
-  const rows = sessions ?? [];
-  if (rows.length === 0) return [];
-
-  const quizIds = rows.map((row) => row.quiz_id as string);
-  const { data: quizzes, error: quizzesError } = await supabase
-    .from("quizzes")
-    .select(QUIZ_SELECT)
-    .in("id", quizIds);
-
-  if (quizzesError) {
-    throw new Error(`quizzes history: ${quizzesError.message}`);
-  }
-
-  const quizById = new Map(((quizzes ?? []) as Quiz[]).map((quiz) => [quiz.id, quiz]));
-
-  return rows
-    .map((row) => {
-      const quiz = quizById.get(row.quiz_id as string);
-      if (!quiz || !row.completed_at) return null;
-
-      return {
-        sessionId: row.id as string,
-        quizId: row.quiz_id as string,
-        quizType: row.quiz_type as QuizType,
-        title: getContent(quiz, "title", locale) || getContent(quiz, "description", locale),
-        completedAt: row.completed_at as string,
-      };
-    })
-    .filter((item): item is RecentQuizHistoryItem => item != null);
 }
 
 export async function getQuizSessionForUser(

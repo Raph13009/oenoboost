@@ -9,7 +9,6 @@ import { getContent } from "@/lib/i18n/get-content";
 import { getServerLocale } from "@/lib/i18n/server";
 import { QUIZ_COMPLETION_XP, getLevel } from "@/features/gamification/levels";
 import {
-  getPublishedQuizById,
   getOrderedQuizQuestions,
   getQuizAnswerForSessionQuestion,
   getQuizQuestionById,
@@ -352,71 +351,6 @@ export async function startQuizAction(
         locale,
         "DB_ERROR",
         error instanceof Error ? error.message : "Unknown quiz error",
-      ),
-    };
-  }
-}
-
-export async function replayQuizAction(
-  quizId: string,
-): Promise<StartQuizActionResult> {
-  const supabase = await createClient();
-  const locale = await getQuizActionLocale();
-  const {
-    data: { user },
-    error: authError,
-  } = await supabase.auth.getUser();
-
-  if (authError || !user) {
-    return {
-      ok: false,
-      error: "AUTH_REQUIRED",
-      message: getQuizErrorMessage(locale, "AUTH_REQUIRED"),
-    };
-  }
-
-  const currentUser = await getCurrentUser();
-  const isPremium = currentUser?.plan === "premium";
-
-  try {
-    logQuizStep("info", "replay.quiz.lookup", { quizId, userId: user.id });
-    const quiz = await getPublishedQuizById(quizId);
-
-    if (!quiz) {
-      return {
-        ok: false,
-        error: "QUIZ_NOT_FOUND",
-        message: getQuizErrorMessage(locale, "QUIZ_NOT_FOUND"),
-      };
-    }
-
-    if (quiz.type !== "beginner" && !isPremium) {
-      return {
-        ok: false,
-        error: "PREMIUM_REQUIRED",
-        message: getQuizErrorMessage(locale, "PREMIUM_REQUIRED"),
-      };
-    }
-
-    return await createQuizSessionFromQuiz({
-      quizId: quiz.id,
-      quizType: quiz.type,
-      userId: user.id,
-      locale,
-    });
-  } catch (error) {
-    logQuizStep("error", "replay.unhandled", {
-      quizId,
-      userId: user.id,
-      message: error instanceof Error ? error.message : "Unknown replay error",
-    });
-    return {
-      ok: false,
-      error: "DB_ERROR",
-      message: getQuizErrorMessage(
-        locale,
-        "DB_ERROR",
-        error instanceof Error ? error.message : "Unknown replay error",
       ),
     };
   }

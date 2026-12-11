@@ -17,10 +17,6 @@ body:has(.cepages) {
   overflow-x: clip;
 }
 
-body:has(.cepages) > [data-app-header] {
-  display: none;
-}
-
 #app-main:has(.cepages) {
   padding: 0;
 }
@@ -40,7 +36,7 @@ body:has(.cepages) > [data-app-header] {
   --grape-serif: Cepages Serif, Georgia, serif;
   display: flex;
   flex-direction: column;
-  min-height: 100dvh;
+  min-height: calc(100dvh - 3.5rem);
   background: var(--grape-paper);
   color: var(--grape-ink);
   font: 15px/1.35 Cepages Sans, sans-serif;
@@ -62,51 +58,12 @@ body:has(.cepages) > [data-app-header] {
   margin-inline: auto;
 }
 
-.cepages-header {
-  min-height: 96px;
-  display: grid;
-  grid-template-columns: 1fr auto 1.4fr;
-  align-items: center;
-  gap: 20px;
-  font-size: 14px;
-}
-
 .cepages-brand {
   width: fit-content;
   color: var(--grape-wine);
   font-family: var(--grape-serif);
   font-size: 32px;
   line-height: 1;
-}
-
-.cepages-nav,
-.cepages-account {
-  display: flex;
-  align-items: center;
-  gap: clamp(18px, 3.8vw, 55px);
-}
-
-.cepages-account {
-  justify-self: end;
-  padding-right: 40px;
-}
-
-.cepages-nav a {
-  position: relative;
-  padding-block: 10px;
-}
-
-.cepages-nav a[aria-current] {
-  color: var(--grape-wine);
-  font-weight: 500;
-}
-
-.cepages-nav a[aria-current]::after {
-  content: "";
-  position: absolute;
-  inset: auto -6px 0;
-  height: 2px;
-  background: var(--grape-wine);
 }
 
 .cepages-wine {
@@ -852,22 +809,6 @@ body:has(.cepages) > [data-app-header] {
 }
 
 @media (max-width: 850px) {
-  .cepages-header {
-    grid-template-columns: 1fr auto;
-    padding-block: 16px;
-    row-gap: 12px;
-  }
-
-  .cepages-nav {
-    grid-row: 2;
-    grid-column: 1 / -1;
-    flex-wrap: wrap;
-  }
-
-  .cepages-account {
-    padding-right: 0;
-  }
-
   .cepages-footer nav {
     margin-right: 0;
   }
@@ -897,10 +838,6 @@ body:has(.cepages) > [data-app-header] {
 
 @media (max-width: 570px) {
   .cepages-brand { font-size: 27px; }
-  .cepages-header,
-  .cepages-account { gap: 12px; }
-
-  .cepages-account { font-size: 12px; }
 
   .cepages-intro,
   .cepages-color-grid,

@@ -12,7 +12,7 @@ export const GRAPE_PROFILE_FIELDS = {
 
 export const COUNTRY_PROFILE_FIELDS = {
   regions: { label: "Régions", maxLength: 160 },
-  description: { label: "Description", maxLength: 700 },
+  description: { label: "Texte du pays", maxLength: 1500 },
   takeaway: { label: "À retenir", maxLength: 200 },
 } as const;
 

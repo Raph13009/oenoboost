@@ -1,9 +1,7 @@
 import { Suspense } from "react";
 
 import { RouteLoadingSkeleton } from "@/components/shared/route-loading-skeleton";
-import { getCurrentUser } from "@/lib/auth/session";
 import { getAtlasCopy } from "@/features/vignoble/queries/atlas-copy.queries";
-import { AtlasNavigation } from "@/features/vignoble/components/atlas-navigation";
 import "@/features/vignoble/components/vignoble-atlas.css";
 import { VignobleMap } from "@/features/vignoble/components/vignoble-map";
 import { getRegions } from "@/features/vignoble/queries/get-regions";
@@ -85,15 +83,10 @@ export default async function VignoblePage({
 }: {
   searchParams?: Promise<Search>;
 }) {
-  const [qp, locale, user] = await Promise.all([
-    searchParams ?? {},
-    getServerLocale(),
-    getCurrentUser(),
-  ]);
+  const qp = (await searchParams) ?? {};
 
   return (
     <div className="vignoble-atlas">
-      <AtlasNavigation locale={locale} isMember={user?.plan === "premium"} />
       <Suspense
         fallback={<RouteLoadingSkeleton variant="map" className="h-[70dvh]" />}
       >

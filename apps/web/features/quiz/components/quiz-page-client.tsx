@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { RotateCcw, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 
@@ -32,10 +31,8 @@ type QuizPageCopy = {
   close: string;
   unavailable: string;
   questionsLabel: string;
-  historyButton: string;
   lastPlayedLabel: string;
   neverPlayedLabel: string;
-  replay: string;
   stateAvailable: string;
   stateReplay: string;
   stateUnavailable: string;
@@ -273,17 +270,6 @@ export function QuizPageClient({ catalog, copy, userPlan, initialQuizType }: Pro
         {quiz == null && result == null ? (
           <div className="flex min-h-0 flex-col gap-3 overflow-hidden px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-4 md:px-6">
             <header className="shrink-0 space-y-1.5 text-center">
-              <div className="flex items-center justify-end">
-                <Link
-                  className={cn(
-                    buttonVariants({ variant: "outline", size: "sm" }),
-                    "h-8 rounded-full border-wine/20 bg-white/70 px-3 text-wine shadow-[0_10px_24px_-20px_rgba(124,39,54,0.35)] backdrop-blur-sm hover:bg-white",
-                  )}
-                  href="/quiz/history"
-                >
-                  {copy.historyButton}
-                </Link>
-              </div>
               <h1 className="font-heading text-[clamp(2rem,7vw,3.6rem)] font-semibold tracking-tight text-wine">
                 {copy.title}
               </h1>

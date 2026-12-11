@@ -104,6 +104,31 @@ CREATE TABLE public.aop (
 
 CREATE UNIQUE INDEX aop_slug_idx ON public.aop (slug);
 
+-- Public read: published rows only. Must stay PERMISSIVE — a lone
+-- RESTRICTIVE policy grants no rows. Table SELECT is required as well.
+ALTER TABLE public.aop ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS editorial_published_source ON public.aop;
+CREATE POLICY editorial_published_source ON public.aop
+  AS PERMISSIVE
+  FOR SELECT
+  TO anon, authenticated
+  USING ((status)::text = 'published' AND deleted_at IS NULL);
+GRANT SELECT ON public.aop TO anon, authenticated;
+
+-- Same published-read policy already exists on grapes, soil_types,
+-- climate_types, dictionary_terms and vinification_types. Those tables also
+-- need SELECT for anon and authenticated, or the public pages fail before RLS.
+GRANT SELECT ON public.grapes TO anon, authenticated;
+GRANT SELECT ON public.soil_types TO anon, authenticated;
+GRANT SELECT ON public.climate_types TO anon, authenticated;
+GRANT SELECT ON public.dictionary_terms TO anon, authenticated;
+GRANT SELECT ON public.vinification_types TO anon, authenticated;
+
+-- public.vinification_steps: the read policy must stay PERMISSIVE.
+-- A lone RESTRICTIVE policy returns no rows, so the fiche timeline stays empty.
+-- USING editorial_vinification_linkable(vinification_type_id, true)
+-- keeps Premium fiches limited to members with editorial Premium access.
+
 -- Issues #18 / #11 / #5: structured AOP ↔ grape links.
 -- is_primary = true  → main/classic (free preview + full fiche) for that color link
 -- is_primary = false → accessory (full fiche only) for that color link
